@@ -1,0 +1,93 @@
+version: "3"
+
+silent: true
+
+vars:
+  GO_MODULE: github.com/ASsssker/proxy/bank_chat
+  GO_FILES:
+    sh: find . -type f -name '*.go' -not -path "./vendor/*" -not -path "*.gen.go" | tr "\n" " "
+
+  GOLANGCI_LINT_VERSION: v2.1.6
+  GOLANGCI_LINT_CACHE:
+    sh: echo "$HOME/.cache"
+
+  TOOLS_IMAGE: tools-runner:latest
+
+  DEV_TOOLS:
+    - github.com/daixiang0/gci@v0.10.1
+    - mvdan.cc/gofumpt@v0.4.0
+    - github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.1.6
+
+tasks:
+  default:
+    cmds:
+      - task: tidy
+      - task: fmt
+      - task: lint
+      - task: tests
+      - task: build
+
+  tidy:
+    - echo "- Tidy"
+    - go mod tidy
+    - task: vendor
+
+  vendor:
+    - echo "- Vendor"
+    - go mod vendor
+
+  fmt:
+    - echo "- Format"
+    - |
+      docker run --rm \
+          -v "$(pwd):/app" -w /app \
+          {{.TOOLS_IMAGE}} \
+          gofumpt -w {{.GO_FILES}}
+    - |
+      docker run --rm \
+          -v "$(pwd):/app" -w /app \
+          {{.TOOLS_IMAGE}} \
+          gci write -s standard -s default -s "Prefix({{.GO_MODULE}})" {{.GO_FILES}}
+
+  lint:
+    cmds:
+      - echo "- Lint"
+      - mkdir -p {{.GOLANGCI_LINT_CACHE}}
+      - task: lint:cmd
+        vars: { CLI_ARGS: "run -v --fix --timeout=5m ./..." }
+
+  lint:cmd:
+    cmds:
+      - |
+        docker run --rm \
+          -v "$(pwd):/app" -w /app \
+          -v "{{.GOLANGCI_LINT_CACHE}}:/root/.cache" \
+          {{.TOOLS_IMAGE}} \
+          golangci-lint {{.CLI_ARGS}}
+
+  tests:
+    cmds:
+      - echo "- Tests"
+      - go test -race ./...
+
+  build:
+    cmds:
+      - echo "- Build"
+      - go build ./cmd/chat-service
+
+  tools:install:
+    cmds:
+      - echo "- Build tools image"
+      - docker build -t {{.TOOLS_IMAGE}} -f tools.dockerfile .
+
+  dev-tools:install:
+    cmds:
+      - echo "- Install dev tools"
+      - |
+        {{range  $tool := .DEV_TOOLS}}
+        go install {{$tool}}
+        {{end}}
+
+  generate:
+    - echo "Run go generate..."
+    - go generate ./...
