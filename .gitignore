@@ -30,3 +30,9 @@ go.work.sum
 # Editor/IDE
 # .idea/
 # .vscode/
+
+# bin file
+/chat-service
+
+# config
+configs/config.toml
