@@ -23,6 +23,7 @@ tasks:
   default:
     cmds:
       - task: tidy
+      - task: tools:install
       - task: fmt
       - task: lint
       - task: tests
