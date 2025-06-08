@@ -12,11 +12,13 @@ import (
 )
 
 const (
-	debugLevel = "debug"
-	infoLevel  = "info"
-	warnLevel  = "warn"
-	errorLevel = "error"
+	DebugLevel = "debug"
+	InfoLevel  = "info"
+	WarnLevel  = "warn"
+	ErrorLevel = "error"
 )
+
+var ErrUnexpectedLevel = errors.New("unexpected logger level")
 
 //go:generate options-gen -out-filename=logger_options.gen.go -from-struct=Options -defaults-from=var
 type Options struct {
@@ -25,9 +27,13 @@ type Options struct {
 	clock          zapcore.Clock
 }
 
-var defaultOptions = Options{
-	clock: zapcore.DefaultClock,
-}
+var (
+	defaultOptions = Options{
+		clock: zapcore.DefaultClock,
+	}
+
+	zapLevel zap.AtomicLevel
+)
 
 func MustInit(opts Options) {
 	if err := Init(opts); err != nil {
@@ -40,19 +46,11 @@ func Init(opts Options) error {
 		return fmt.Errorf("failed to validate logger options: %v", err)
 	}
 
-	var logLevel zapcore.Level
-	switch opts.level {
-	case debugLevel:
-		logLevel = zapcore.DebugLevel
-	case infoLevel:
-		logLevel = zapcore.InfoLevel
-	case warnLevel:
-		logLevel = zapcore.WarnLevel
-	case errorLevel:
-		logLevel = zapcore.ErrorLevel
-	default:
-		panic("unexpected logger level: " + opts.level)
+	logLevel, err := convertLevel(opts.level)
+	if err != nil {
+		return fmt.Errorf("failed to convert logger level: %v", err)
 	}
+	zapLevel = zap.NewAtomicLevelAt(logLevel)
 
 	encoderCfg := zapcore.EncoderConfig{
 		TimeKey:        "T",
@@ -78,7 +76,7 @@ func Init(opts Options) error {
 	core := zapcore.NewCore(
 		encoder,
 		zapcore.AddSync(zapcore.Lock(os.Stdout)),
-		logLevel,
+		zapLevel,
 	)
 
 	cores := []zapcore.Core{core}
@@ -91,5 +89,46 @@ func Init(opts Options) error {
 func Sync() {
 	if err := zap.L().Sync(); err != nil && !errors.Is(err, syscall.ENOTTY) {
 		stdlog.Printf("cannot sync logger: %v", err)
+	}
+}
+
+func convertLevel(level string) (zapcore.Level, error) {
+	switch level {
+	case DebugLevel:
+		return zapcore.DebugLevel, nil
+	case InfoLevel:
+		return zapcore.InfoLevel, nil
+	case WarnLevel:
+		return zapcore.WarnLevel, nil
+	case ErrorLevel:
+		return zapcore.ErrorLevel, nil
+	default:
+		return 0, fmt.Errorf(`logger level "%s": %w `, level, ErrUnexpectedLevel)
+	}
+}
+
+func SetLoggerlevel(level string) error {
+	newLevel, err := convertLevel(level)
+	if err != nil {
+		return fmt.Errorf("failed to set logger level: %w", err)
+	}
+
+	zapLevel.SetLevel(newLevel)
+
+	return nil
+}
+
+func GetLoggerLevel() string {
+	switch zap.L().Level() {
+	case zapcore.DebugLevel:
+		return DebugLevel
+	case zapcore.InfoLevel:
+		return InfoLevel
+	case zapcore.WarnLevel:
+		return WarnLevel
+	case zapcore.ErrorLevel:
+		return ErrorLevel
+	default:
+		panic(fmt.Sprintf("undefiend logger level: %d", zap.L().Level()))
 	}
 }
