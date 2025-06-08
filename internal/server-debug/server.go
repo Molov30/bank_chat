@@ -128,6 +128,8 @@ func (s *Server) SetLoggerLevel(eCtx echo.Context) error {
 		return fmt.Errorf("failed to set logger level: %w", err)
 	}
 
+	s.lg.Debug("change logger level", zap.String("new_level", level))
+
 	return nil
 }
 
