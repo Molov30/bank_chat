@@ -46,7 +46,7 @@ func Init(opts Options) error {
 		return fmt.Errorf("failed to validate logger options: %v", err)
 	}
 
-	logLevel, err := convertLevel(opts.level)
+	logLevel, err := zapcore.ParseLevel(opts.level)
 	if err != nil {
 		return fmt.Errorf("failed to convert logger level: %v", err)
 	}
@@ -92,27 +92,11 @@ func Sync() {
 	}
 }
 
-func convertLevel(level string) (zapcore.Level, error) {
-	switch level {
-	case DebugLevel:
-		return zapcore.DebugLevel, nil
-	case InfoLevel:
-		return zapcore.InfoLevel, nil
-	case WarnLevel:
-		return zapcore.WarnLevel, nil
-	case ErrorLevel:
-		return zapcore.ErrorLevel, nil
-	default:
-		return 0, fmt.Errorf(`logger level "%s": %w `, level, ErrUnexpectedLevel)
-	}
-}
-
 func SetLoggerlevel(level string) error {
-	newLevel, err := convertLevel(level)
+	newLevel, err := zapcore.ParseLevel(level)
 	if err != nil {
-		return fmt.Errorf("failed to set logger level: %w", err)
+		return fmt.Errorf("failed to set logger level: :%w : %v", ErrUnexpectedLevel, err)
 	}
-
 	zapLevel.SetLevel(newLevel)
 
 	return nil

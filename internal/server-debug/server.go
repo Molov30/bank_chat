@@ -42,9 +42,15 @@ func New(opts Options) (*Server, error) {
 	e := echo.New()
 	e.Use(middleware.Recover())
 
-	e.HTTPErrorHandler = func(err error, _ echo.Context) {
+	e.HTTPErrorHandler = func(err error, eCtx echo.Context) {
 		if err != nil {
 			lg.Error(err.Error())
+			if errors.Is(err, logger.ErrUnexpectedLevel) {
+				_ = eCtx.NoContent(http.StatusBadRequest)
+				return
+			}
+
+			_ = eCtx.NoContent(http.StatusInternalServerError)
 		}
 	}
 
@@ -119,9 +125,6 @@ func (s *Server) SetLoggerLevel(eCtx echo.Context) error {
 	}
 
 	if err := logger.SetLoggerlevel(level); err != nil {
-		if errors.Is(err, logger.ErrUnexpectedLevel) {
-			return eCtx.NoContent(http.StatusBadRequest)
-		}
 		return fmt.Errorf("failed to set logger level: %w", err)
 	}
 
