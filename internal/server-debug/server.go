@@ -42,6 +42,12 @@ func New(opts Options) (*Server, error) {
 	e := echo.New()
 	e.Use(middleware.Recover())
 
+	e.HTTPErrorHandler = func(err error, _ echo.Context) {
+		if err != nil {
+			lg.Error(err.Error())
+		}
+	}
+
 	s := &Server{
 		lg: lg,
 		srv: &http.Server{
