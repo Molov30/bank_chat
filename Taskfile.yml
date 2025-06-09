@@ -12,6 +12,9 @@ vars:
     sh: echo "$HOME/.cache"
 
   TOOLS_IMAGE: tools-runner:latest
+  DOCKER_COMPOSE_PATHS:
+    - ./deploy/local/docker-compose.yml
+  DOCKER_COMPOSE_CMD: docker compose {{range $compose_file := .DOCKER_COMPOSE_PATHS}} -f {{$compose_file}} {{end}}
 
   DEV_TOOLS:
     - github.com/daixiang0/gci@v0.10.1
@@ -29,6 +32,31 @@ tasks:
       - task: tests
       - task: build
 
+  deps:
+    cmds:
+      - "{{.DOCKER_COMPOSE_CMD}} up -d"
+  deps:cmd:
+    cmds:
+      - "{{.DOCKER_COMPOSE_CMD}} {{.CLI_ARGS}}"
+  deps:status:
+    cmds:
+      - "{{.DOCKER_COMPOSE_CMD}} ps -a"
+  deps:logs:
+    cmds:
+      - "{{.DOCKER_COMPOSE_CMD}} logs {{.CLI_ARGS}}"
+  deps:stop:
+    cmds:
+      - "{{.DOCKER_COMPOSE_CMD}} stop"
+  deps:reset-psql:
+    cmds:
+      - task: deps:reset
+        vars:
+          SERVICE: postgres
+  deps:reset:
+    cmds:
+      - "{{.DOCKER_COMPOSE_CMD}} rm -fsv {{.SERVICE}}"
+      - "{{.DOCKER_COMPOSE_CMD}} up -d {{.SERVICE}}"
+          
   tidy:
     - echo "- Tidy"
     - go mod tidy
