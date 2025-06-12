@@ -7,9 +7,10 @@ services:
       POSTGRES_PASSWORD: chat-service
       PGDATA: /var/lib/postgresql/data
     volumes:
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
       - postgresql-data:/var/lib/postgresql
     ports:
       - "127.0.0.1:5432:5432"
 
 volumes:
-  postgresql-data:
+  postgresql-data: 

@@ -1,0 +1,55 @@
+services:
+  redis:
+    image: redis:5.0.6
+    restart: unless-stopped
+    volumes:
+      - redis-data:/data
+
+  sentry:
+    image: sentry:9.1.2-onbuild
+    restart: unless-stopped
+    depends_on:
+      - redis
+      - postgres
+    environment:
+      SENTRY_SECRET_KEY: 'your-secret-key-here'
+      SENTRY_POSTGRES_HOST: postgres
+      SENTRY_DB_USER: sentry
+      SENTRY_DB_PASSWORD: sentry
+      SENTRY_REDIS_HOST: redis
+    ports:
+      - "9000:9000"
+    volumes:
+      - sentry-data:/var/lib/sentry/files
+
+  cron:
+    image: sentry:9.1.2-onbuild
+    restart: unless-stopped
+    depends_on:
+      - redis
+      - postgres
+    command: "sentry run cron"
+    environment:
+      SENTRY_SECRET_KEY: 'your-secret-key-here'
+      SENTRY_POSTGRES_HOST: postgres
+      SENTRY_DB_USER: sentry
+      SENTRY_DB_PASSWORD: sentry
+      SENTRY_REDIS_HOST: redis
+
+  worker:
+    image: sentry:9.1.2-onbuild
+    restart: unless-stopped
+    depends_on:
+      - redis
+      - postgres
+    command: "sentry run worker"
+    environment:
+      SENTRY_SECRET_KEY: 'your-secret-key-here'
+      SENTRY_POSTGRES_HOST: postgres
+      SENTRY_DB_USER: sentry
+      SENTRY_DB_PASSWORD: sentry
+      SENTRY_REDIS_HOST: redis
+
+volumes:
+  redis-data:
+  sentry-data:

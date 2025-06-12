@@ -14,6 +14,7 @@ vars:
   TOOLS_IMAGE: tools-runner:latest
   DOCKER_COMPOSE_PATHS:
     - ./deploy/local/docker-compose.yml
+    - ./deploy/local/docker-compose.sentry.yml
   DOCKER_COMPOSE_CMD: docker compose {{range $compose_file := .DOCKER_COMPOSE_PATHS}} -f {{$compose_file}} {{end}}
 
   DEV_TOOLS:
