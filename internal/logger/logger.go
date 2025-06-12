@@ -7,6 +7,8 @@ import (
 	"os"
 	"syscall"
 
+	"github.com/ASsssker/proxy/bank_chat/internal/buildinfo"
+	"github.com/TheZeroSlave/zapsentry"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
 )
@@ -25,11 +27,14 @@ type Options struct {
 	level          string `option:"mandatory" validate:"required,oneof=debug info warn error"`
 	productionMode bool
 	clock          zapcore.Clock
+	sentryDSN      string `validate:"omitempty,http_url"`
+	env            string `validate:"oneof=dev stage prod"`
 }
 
 var (
 	defaultOptions = Options{
 		clock: zapcore.DefaultClock,
+		env:   "dev",
 	}
 
 	zapLevel zap.AtomicLevel
@@ -80,6 +85,25 @@ func Init(opts Options) error {
 	)
 
 	cores := []zapcore.Core{core}
+
+	if opts.sentryDSN != "" {
+		sentryClient, err := NewSentryClient(opts.sentryDSN, opts.env, buildinfo.BuildInfo.Main.Version)
+		if err != nil {
+			return fmt.Errorf("failed to create sentry client: %v", err)
+		}
+		core, err = zapsentry.NewCore(
+			zapsentry.Configuration{
+				Level: zapcore.WarnLevel,
+			},
+			zapsentry.NewSentryClientFromClient(sentryClient),
+		)
+		if err != nil {
+			return fmt.Errorf("failed to create zapsentry core: %v", err)
+		}
+
+		cores = append(cores, core)
+	}
+
 	l := zap.New(zapcore.NewTee(cores...), zap.WithClock(opts.clock))
 	zap.ReplaceGlobals(l)
 

@@ -4,6 +4,8 @@ go 1.24.2
 
 require (
 	github.com/BurntSushi/toml v1.5.0
+	github.com/TheZeroSlave/zapsentry v1.22.1
+	github.com/getsentry/sentry-go v0.20.0
 	github.com/go-playground/validator/v10 v10.26.0
 	github.com/kazhuravlev/options-gen v0.52.1
 	github.com/labstack/echo/v4 v4.13.4
@@ -15,7 +17,6 @@ require (
 require (
 	github.com/davecgh/go-spew v1.1.1 // indirect
 	github.com/gabriel-vasile/mimetype v1.4.8 // indirect
-	github.com/getsentry/sentry-go v0.20.0 // indirect
 	github.com/go-playground/locales v0.14.1 // indirect
 	github.com/go-playground/universal-translator v0.18.1 // indirect
 	github.com/labstack/gommon v0.4.2 // indirect

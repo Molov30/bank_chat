@@ -37,7 +37,9 @@ func run() (errReturned error) {
 	err = logger.Init(
 		logger.NewOptions(
 			cfg.Log.Level,
-			logger.WithProductionMode(cfg.Global.Env == "prod"),
+			logger.WithProductionMode(cfg.Global.IsProduction()),
+			logger.WithEnv(cfg.Global.Env),
+			logger.WithSentryDSN(cfg.Sentry.DSN),
 		),
 	)
 	if err != nil {
