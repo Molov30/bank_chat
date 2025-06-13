@@ -8,4 +8,4 @@ RUN task dev-tools:install
 
 WORKDIR /app
 
-CMD [ "echo", "Hello" ]
+CMD [ "echo", "This image is used to run tools" ]
