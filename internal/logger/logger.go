@@ -127,16 +127,5 @@ func SetLoggerlevel(level string) error {
 }
 
 func GetLoggerLevel() string {
-	switch zap.L().Level() {
-	case zapcore.DebugLevel:
-		return DebugLevel
-	case zapcore.InfoLevel:
-		return InfoLevel
-	case zapcore.WarnLevel:
-		return WarnLevel
-	case zapcore.ErrorLevel:
-		return ErrorLevel
-	default:
-		panic(fmt.Sprintf("undefiend logger level: %d", zap.L().Level()))
-	}
+	return zap.L().Level().String()
 }
