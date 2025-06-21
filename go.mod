@@ -3,10 +3,13 @@ module github.com/ASsssker/proxy/bank_chat
 go 1.24.2
 
 require (
+	entgo.io/ent v0.14.4
 	github.com/BurntSushi/toml v1.5.0
 	github.com/TheZeroSlave/zapsentry v1.22.1
 	github.com/getsentry/sentry-go v0.20.0
 	github.com/go-playground/validator/v10 v10.26.0
+	github.com/golang/mock v1.6.0
+	github.com/google/uuid v1.3.0
 	github.com/kazhuravlev/options-gen v0.52.1
 	github.com/labstack/echo/v4 v4.13.4
 	github.com/stretchr/testify v1.10.0
