@@ -1,3 +1,7 @@
+# entgo.io/ent v0.14.4
+## explicit; go 1.23
+entgo.io/ent/schema
+entgo.io/ent/schema/field
 # github.com/BurntSushi/toml v1.5.0
 ## explicit; go 1.18
 github.com/BurntSushi/toml
@@ -31,6 +35,12 @@ github.com/go-playground/universal-translator
 # github.com/go-playground/validator/v10 v10.26.0
 ## explicit; go 1.20
 github.com/go-playground/validator/v10
+# github.com/golang/mock v1.6.0
+## explicit; go 1.11
+github.com/golang/mock/gomock
+# github.com/google/uuid v1.3.0
+## explicit
+github.com/google/uuid
 # github.com/kazhuravlev/options-gen v0.52.1
 ## explicit; go 1.18
 github.com/kazhuravlev/options-gen/pkg/errors
