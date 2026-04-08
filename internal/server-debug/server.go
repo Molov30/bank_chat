@@ -8,13 +8,14 @@ import (
 	"net/http/pprof"
 	"time"
 
-	"github.com/ASsssker/proxy/bank_chat/internal/buildinfo"
-	"github.com/ASsssker/proxy/bank_chat/internal/logger"
-	"github.com/ASsssker/proxy/bank_chat/internal/validator"
 	"github.com/labstack/echo/v4"
 	"github.com/labstack/echo/v4/middleware"
 	"go.uber.org/zap"
 	"golang.org/x/sync/errgroup"
+
+	"github.com/Molov30/bank_chat/internal/buildinfo"
+	"github.com/Molov30/bank_chat/internal/logger"
+	"github.com/Molov30/bank_chat/internal/validator"
 )
 
 const (

@@ -5,8 +5,9 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/ASsssker/proxy/bank_chat/internal/validator"
 	"github.com/stretchr/testify/assert"
+
+	"github.com/Molov30/bank_chat/internal/validator"
 )
 
 type options struct {

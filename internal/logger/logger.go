@@ -95,7 +95,7 @@ func Sync() {
 func SetLoggerlevel(level string) error {
 	newLevel, err := zapcore.ParseLevel(level)
 	if err != nil {
-		return fmt.Errorf("failed to set logger level: :%w : %v", ErrUnexpectedLevel, err)
+		return fmt.Errorf("failed to set logger level: %w: %v", ErrUnexpectedLevel, err)
 	}
 	zapLevel.SetLevel(newLevel)
 
@@ -113,6 +113,6 @@ func GetLoggerLevel() string {
 	case zapcore.ErrorLevel:
 		return ErrorLevel
 	default:
-		panic(fmt.Sprintf("undefiend logger level: %d", zap.L().Level()))
+		panic(fmt.Sprintf("undefined logger level: %d", zap.L().Level()))
 	}
 }

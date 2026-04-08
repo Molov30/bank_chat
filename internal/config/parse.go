@@ -4,8 +4,9 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/ASsssker/proxy/bank_chat/internal/validator"
 	"github.com/BurntSushi/toml"
+
+	"github.com/Molov30/bank_chat/internal/validator"
 )
 
 func ParseAndValidate(filename string) (Config, error) {

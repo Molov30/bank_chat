@@ -10,11 +10,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ASsssker/proxy/bank_chat/internal/logger"
-	serverdebug "github.com/ASsssker/proxy/bank_chat/internal/server-debug"
 	"github.com/labstack/echo/v4"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/Molov30/bank_chat/internal/logger"
+	serverdebug "github.com/Molov30/bank_chat/internal/server-debug"
 )
 
 func TestServer_LoggerLevel(t *testing.T) {

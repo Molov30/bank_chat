@@ -9,13 +9,18 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/ASsssker/proxy/bank_chat/internal/config"
-	"github.com/ASsssker/proxy/bank_chat/internal/logger"
-	serverdebug "github.com/ASsssker/proxy/bank_chat/internal/server-debug"
 	"golang.org/x/sync/errgroup"
+
+	"github.com/Molov30/bank_chat/internal/config"
+	"github.com/Molov30/bank_chat/internal/logger"
+	serverdebug "github.com/Molov30/bank_chat/internal/server-debug"
 )
 
 var configPath = flag.String("config", "configs/config.toml", "Path to config file")
+
+func init() {
+	flag.Parse()
+}
 
 func main() {
 	if err := run(); err != nil {
@@ -24,8 +29,6 @@ func main() {
 }
 
 func run() (errReturned error) {
-	flag.Parse()
-
 	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer cancel()
 

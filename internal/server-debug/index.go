@@ -3,8 +3,9 @@ package serverdebug
 import (
 	"html/template"
 
-	"github.com/ASsssker/proxy/bank_chat/internal/logger"
 	"github.com/labstack/echo/v4"
+
+	"github.com/Molov30/bank_chat/internal/logger"
 )
 
 type page struct {

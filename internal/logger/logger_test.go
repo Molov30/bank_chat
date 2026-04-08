@@ -4,9 +4,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ASsssker/proxy/bank_chat/internal/logger"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
+
+	"github.com/Molov30/bank_chat/internal/logger"
 )
 
 func Test_LoggerInit(t *testing.T) {
