@@ -71,6 +71,9 @@ func New(opts Options) (*Server, error) {
 	e.GET("/log/level", s.GetLoggerLevel)
 	e.PUT("/log/level", s.SetLoggerLevel)
 
+	e.GET("/debug/error", s.TestError)
+	index.addPage("/debug/error", "Test error logging")
+
 	e.GET("/debug/pprof", echo.WrapHandler(http.HandlerFunc(pprof.Index)))
 	index.addPage("/debug/pprof", "/debug/pprof/")
 
@@ -136,4 +139,9 @@ func (s *Server) SetLoggerLevel(eCtx echo.Context) error {
 
 func (s *Server) Version(eCtx echo.Context) error {
 	return eCtx.JSON(http.StatusOK, buildinfo.BuildInfo)
+}
+
+func (s *Server) TestError(_ echo.Context) error {
+	s.lg.Error("test error")
+	return nil
 }

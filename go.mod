@@ -4,6 +4,8 @@ go 1.26.1
 
 require (
 	github.com/BurntSushi/toml v1.5.0
+	github.com/TheZeroSlave/zapsentry v1.22.1
+	github.com/getsentry/sentry-go v0.20.0
 	github.com/go-playground/validator/v10 v10.30.1
 	github.com/kazhuravlev/options-gen v0.55.5
 	github.com/labstack/echo/v4 v4.13.4

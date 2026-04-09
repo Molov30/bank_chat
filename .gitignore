@@ -36,3 +36,5 @@ go.work.sum
 
 # config
 configs/config.toml
+
+deploy/local/data

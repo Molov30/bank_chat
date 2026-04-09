@@ -41,6 +41,9 @@ func run() (errReturned error) {
 		logger.NewOptions(
 			cfg.Log.Level,
 			logger.WithProductionMode(cfg.Global.Env == "prod"),
+			logger.WithSentryDSN(cfg.Sentry.DSN),
+			logger.WithEnv(cfg.Global.Env),
+			logger.WithCertPath(cfg.TLS.CertPath),
 		),
 	)
 	if err != nil {
