@@ -6,6 +6,9 @@ COPY Taskfile.yml .
 
 RUN task dev-tools:install
 
+# TODO: delete after merge in main
+COPY gen-types /go/bin
+
 WORKDIR /app
 
 CMD [ "echo", "This image is used to run tools" ]

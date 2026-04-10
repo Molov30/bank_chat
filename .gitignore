@@ -33,6 +33,7 @@ go.work.sum
 
 # bin file
 /chat-service
+/gen-types
 
 # config
 configs/config.toml
