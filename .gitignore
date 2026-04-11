@@ -39,3 +39,5 @@ go.work.sum
 configs/config.toml
 
 deploy/local/data
+
+.cache/

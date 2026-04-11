@@ -163,6 +163,7 @@ linters:
       - third_party$
       - builtin$
       - examples$
+      - internal/store/*
 issues:
   max-same-issues: 0
 formatters:
@@ -183,3 +184,4 @@ formatters:
       - third_party$
       - builtin$
       - examples$
+      - internal/store/*

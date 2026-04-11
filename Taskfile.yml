@@ -1,23 +1,26 @@
 version: "3"
 
-silent: true
+# silent: true
 
 vars:
   GO_MODULE: github.com/Molov30/bank_chat
   GO_FILES:
-    sh: find . -type f -name '*.go' -not -path "./vendor/*" -not -path "*.gen.go" | tr "\n" " "
+    sh: find . -type f -name '*.go' -not -path "./vendor/*" -not -path "./internal/store/*" -not -path "*.gen.go" | tr "\n" " "
 
   GOLANGCI_LINT_CACHE:
     sh: echo "$HOME/.cache"
 
-  TOOLS_IMAGE: tools-runner:latest
+  ENT_SCHEMA: ./internal/store/schema
 
+  TOOLS_IMAGE: tools-runner:latest
+  WITH_TOOL: "docker run --rm -v $(pwd):/app -w /app --user $(id -u):$(id -g) -e GOCACHE=/app/.cache/go-build {{.TOOLS_IMAGE}}"
   DEV_TOOLS:
     - github.com/daixiang0/gci@v0.14.0
     - mvdan.cc/gofumpt@v0.9.0
     - github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.11.4
     - github.com/kazhuravlev/options-gen/cmd/options-gen@v0.55.5
     # - "{{.GO_MODULE}}/cmd/gen-types" TODO: uncomment after the merge in main
+    - entgo.io/ent/cmd/ent@v0.14.6
 
   DOCKER_COMPOSE_PATHS:
     - ./deploy/local/docker-compose.yml
@@ -107,12 +110,9 @@ tasks:
 
   generate:
     - echo "Run go generate..."
-    - |
-      docker run --rm \
-          -v "$(pwd):/app" -w /app \
-          {{.TOOLS_IMAGE}} \
-          go generate ./...
+    - "{{.WITH_TOOL}} go generate ./..."
     - task: gen:types
+    - task: ent:gen
 
   gen:types:
     vars:
@@ -120,11 +120,7 @@ tasks:
         sh: echo '{{range $i, $t := .TYPES}}{{if $i}},{{end}}{{$t}}{{end}}'
     cmds:
       - echo "Generate types..."
-      - |
-        docker run --rm \
-          -v "$(pwd):/app" -w /app \
-          {{.TOOLS_IMAGE}} \
-          gen-types {{.TYPES_PKG}} {{.TYPES_LIST}} {{.TYPES_DST}}
+      - "{{.WITH_TOOL}}  gen-types {{.TYPES_PKG}} {{.TYPES_LIST}} {{.TYPES_DST}}"
 
   deps:
     cmd: "{{.DOCKER_COMPOSE_CMD}} up --build -d"
@@ -152,3 +148,14 @@ tasks:
     cmds:
       - "{{.DOCKER_COMPOSE_CMD}} rm -fsv {{.SERVICE}}"
       - "{{.DOCKER_COMPOSE_CMD}} up -d {{.SERVICE}}"
+
+  ent:new:
+    cmds:
+      - "{{.WITH_TOOL}} ent new --target {{.ENT_SCHEMA}} {{.CLI_ARGS}}"
+      - task: tidy
+
+  ent:gen:
+    cmds:
+      - echo "Generate ent..."
+      - "{{.WITH_TOOL}} ent generate ./internal/store/schema"
+      - task: tidy
