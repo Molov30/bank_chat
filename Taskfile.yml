@@ -1,6 +1,6 @@
 version: "3"
 
-# silent: true
+silent: true
 
 vars:
   GO_MODULE: github.com/Molov30/bank_chat
@@ -89,6 +89,18 @@ tasks:
       - echo "- Tests"
       - go test -race ./...
 
+  tests:integration:
+    env:
+      TEST_LOG_LEVEL: info
+      TEST_KEYCLOAK_REALM: Bank
+      TEST_KEYCLOAK_CLIENT_ID: integration-test
+      TEST_KEYCLOAK_CLIENT_SECRET: clGZtWKmq6EgsAQzl9mI4FXtC734Ae2b
+      TEST_KEYCLOAK_TEST_USER: integration-testing
+      TEST_KEYCLOAK_TEST_PASSWORD: Password
+    cmds:
+      - echo "- Integration tests"
+      - go test -tags integration -count 1 -race ./...
+
   build:
     cmds:
       - echo "- Build"
@@ -159,3 +171,9 @@ tasks:
       - echo "Generate ent..."
       - "{{.WITH_TOOL}} ent generate ./internal/store/schema"
       - task: tidy
+
+  kc:export:
+    cmds:
+      - echo "Dump keycloak Bank realm"
+      - "{{.DOCKER_COMPOSE_CMD}} exec keycloak /opt/keycloak/bin/kc.sh export --dir /tmp/export --realm Bank --users realm_file"
+      - "{{.DOCKER_COMPOSE_CMD}} cp keycloak:/tmp/export/Bank-realm.json ./deploy/local/Bank-realm.json"

@@ -1,6 +1,8 @@
 version: "2"
 run:
   tests: true
+  build-tags:
+    - integration
 linters:
   default: none
   enable:
@@ -164,6 +166,9 @@ linters:
       - builtin$
       - examples$
       - internal/store/*
+    rules:
+      - path: internal/clients/keycloak
+        linters: [ tagliatelle ]
 issues:
   max-same-issues: 0
 formatters:
