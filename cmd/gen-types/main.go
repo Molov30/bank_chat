@@ -36,6 +36,7 @@ func run(pkg string, types []string, outFile string) error {
 	if err != nil {
 		return fmt.Errorf("failed to create out file: %v", err)
 	}
+	defer outF.Close()
 
 	return t.Execute(outF, map[string]any{
 		"Package": pkg,
