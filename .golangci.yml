@@ -169,6 +169,13 @@ linters:
     rules:
       - path: internal/clients/keycloak
         linters: [ tagliatelle ]
+      - path: internal/middlewares/keycloak_claims.go
+        linters: [ tagliatelle ]
+      - path: internal/middlewares/keycloak_token_auth_test.go
+        source: "const token"
+        linters: [ gosec ]
+      - path: internal/middlewares/keycloak_token_auth_test.go
+        linters: [ noctx ]
 issues:
   max-same-issues: 0
 formatters:

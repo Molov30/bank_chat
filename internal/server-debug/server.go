@@ -9,12 +9,14 @@ import (
 	"time"
 
 	"github.com/labstack/echo/v4"
-	"github.com/labstack/echo/v4/middleware"
 	"go.uber.org/zap"
 	"golang.org/x/sync/errgroup"
+	"gopkg.in/yaml.v3"
 
 	"github.com/Molov30/bank_chat/internal/buildinfo"
 	"github.com/Molov30/bank_chat/internal/logger"
+	"github.com/Molov30/bank_chat/internal/middlewares"
+	clientv1 "github.com/Molov30/bank_chat/internal/server-client/v1"
 	"github.com/Molov30/bank_chat/internal/validator"
 )
 
@@ -41,7 +43,7 @@ func New(opts Options) (*Server, error) {
 	lg := zap.L().Named("server-debug")
 
 	e := echo.New()
-	e.Use(middleware.Recover())
+	e.Use(middlewares.NewRecovery(lg), middlewares.NewRequestLogger(lg))
 
 	e.HTTPErrorHandler = func(err error, eCtx echo.Context) {
 		if err != nil {
@@ -67,6 +69,9 @@ func New(opts Options) (*Server, error) {
 
 	e.GET("/version", s.Version)
 	index.addPage("/version", "Get build information")
+
+	e.GET("/schema/client", s.GetClientSchema)
+	index.addPage("/schema/client", "Get client OpenAPI specification")
 
 	e.GET("/log/level", s.GetLoggerLevel)
 	e.PUT("/log/level", s.SetLoggerLevel)
@@ -144,4 +149,18 @@ func (s *Server) Version(eCtx echo.Context) error {
 func (s *Server) TestError(_ echo.Context) error {
 	s.lg.Error("test error")
 	return nil
+}
+
+func (s *Server) GetClientSchema(eCtx echo.Context) error {
+	v1swagger, err := clientv1.GetSwagger()
+	if err != nil {
+		return fmt.Errorf("failed to get client swagger: %v", err)
+	}
+
+	data, err := yaml.Marshal(v1swagger)
+	if err != nil {
+		return fmt.Errorf("marshal swagger to yaml: %v", err)
+	}
+
+	return eCtx.Blob(http.StatusOK, "application/yaml", data)
 }

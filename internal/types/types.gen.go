@@ -10,7 +10,7 @@ import (
 )
 
 type idConstraint interface {
-	ChatID | MessageID | ProblemID | UserID
+	ChatID | MessageID | ProblemID | UserID | RequestID
 }
 
 func Parse[T idConstraint](s string) (T, error) {
@@ -314,5 +314,77 @@ func (t UserID) Matches(x any) bool {
 
 func (t UserID) IsZero() bool {
 	return t == UserIDNil
+}
+
+
+type RequestID uuid.UUID
+
+var RequestIDNil RequestID
+
+func NewRequestID() RequestID {
+	return RequestID(uuid.New())
+}
+
+func (t RequestID) String() string {
+	return uuid.UUID(t).String()
+}
+
+func (t RequestID) Value() (driver.Value, error) {
+	return uuid.UUID(t).String(), nil
+}
+
+func (t *RequestID) Scan(src any) error {
+	switch v := src.(type) {
+	case string:
+		id, err := uuid.Parse(v)
+		if err != nil {
+			*t = RequestIDNil
+			return nil
+		}
+		*t = RequestID(id)
+	case []byte:
+		id, err := uuid.Parse(string(v))
+		if err != nil {
+			*t = RequestIDNil
+			return nil
+		}
+		*t = RequestID(id)
+	case nil:
+		*t = RequestIDNil
+	default:
+		return fmt.Errorf("unsupported type: %T", src)
+	}
+	return nil
+}
+
+func (t RequestID) MarshalText() ([]byte, error) {
+	return uuid.UUID(t).MarshalText()
+}
+
+func (t *RequestID) UnmarshalText(text []byte) error {
+	id := &uuid.UUID{}
+	err := id.UnmarshalText(text)
+	if err != nil {
+		return err
+	}
+
+	*t = RequestID(*id)
+	return nil
+}
+
+func (t RequestID) Validate() error {
+	if t == RequestIDNil {
+		return fmt.Errorf("RequestID is zero")
+	}
+	return nil
+}
+
+func (t RequestID) Matches(x any) bool {
+	m, ok := x.(RequestID)
+	return ok && m == t
+}
+
+func (t RequestID) IsZero() bool {
+	return t == RequestIDNil
 }
 

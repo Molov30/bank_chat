@@ -4,6 +4,8 @@ import (
 	"fmt"
 
 	"github.com/go-resty/resty/v2"
+
+	"github.com/Molov30/bank_chat/internal/buildinfo"
 )
 
 //go:generate options-gen -out-filename=client_options.gen.go -from-struct=Options
@@ -29,7 +31,8 @@ func New(opts Options) (*Client, error) {
 		return nil, fmt.Errorf("validate options: %v", err)
 	}
 
-	cli := resty.New()
+	userAgent := "chat-service/" + buildinfo.BuildInfo.Main.Version
+	cli := resty.New().SetHeader("User-agent", userAgent)
 	cli.SetDebug(opts.debugMode)
 	cli.SetBaseURL(opts.basePath)
 

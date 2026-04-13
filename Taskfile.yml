@@ -21,10 +21,13 @@ vars:
     - github.com/kazhuravlev/options-gen/cmd/options-gen@v0.55.5
     # - "{{.GO_MODULE}}/cmd/gen-types" TODO: uncomment after the merge in main
     - entgo.io/ent/cmd/ent@v0.14.6
+    - github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen@v2.6.0
+    - go.uber.org/mock/mockgen@v0.6.0
 
   DOCKER_COMPOSE_PATHS:
     - ./deploy/local/docker-compose.yml
     - ./deploy/local/docker-compose.sentry.yml
+    - ./deploy/local/docker-compose.swagger-ui.yml
 
   DOCKER_COMPOSE_CMD: docker compose {{range .DOCKER_COMPOSE_PATHS}}-f {{.}} {{end}}
 
@@ -33,8 +36,13 @@ vars:
     - MessageID
     - ProblemID
     - UserID
+    - RequestID
   TYPES_PKG: types
   TYPES_DST: ./internal/types/types.gen.go
+
+  CLIENT_V1_SRC: ./api/client.v1.swagger.yml
+  CLIENT_V1_DST: ./internal/server-client/v1/server.gen.go
+  CLIENT_V1_PKG: clientv1
 
 tasks:
   default:
@@ -123,8 +131,14 @@ tasks:
   generate:
     - echo "Run go generate..."
     - "{{.WITH_TOOL}} go generate ./..."
+    - task: gen:api
     - task: gen:types
     - task: ent:gen
+
+  gen:api:
+    cmds:
+      - echo "Generate api..."
+      - "{{.WITH_TOOL}} oapi-codegen -package {{.CLIENT_V1_PKG}} -generate echo-server,strict-server,models,spec -o {{.CLIENT_V1_DST}} {{.CLIENT_V1_SRC}}"
 
   gen:types:
     vars:
