@@ -1,0 +1,93 @@
+services:
+  sentry-redis:
+    image: redis:5.0.6-alpine
+    profiles: [sentry]
+    container_name: sentry-redis
+    hostname: sentry-redis
+    restart: always
+    volumes:
+      - "./data/sentry/redis/data:/data"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  sentry-base:
+    image: sentry:9.1.2
+    profiles: [sentry]
+    container_name: sentry-base
+    hostname: sentry-base
+    restart: always
+    depends_on:
+      sentry-redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    volumes:
+      - "./data/sentry/sentry:/var/lib/sentry/files"
+    environment:
+      - SENTRY_EVENT_RETENTION_DAYS=25
+      - SENTRY_REDIS_HOST=sentry-redis
+      - SENTRY_POSTGRES_HOST=postgres
+      - SENTRY_DB_NAME=sentry
+      - SENTRY_DB_USER=sentry
+      - SENTRY_DB_PASSWORD=sentry
+      - SENTRY_SECRET_KEY=4c84cd7d434f08fd230d863a6572e54e4eb821f03568759b54bc00daaf408d2e0f8171ad1c1ed16232b9448706d56da3ad00
+      - SENTRY_URL_PREFIX=https://localhost:9000
+      - SENTRY_USE_SSL=1
+
+  sentry-cron:
+    image: sentry:9.1.2
+    profiles: [sentry]
+    container_name: sentry-cron
+    hostname: sentry-cron
+    restart: always
+    depends_on:
+      sentry-redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    command: "sentry run cron"
+    volumes:
+      - "./data/sentry/sentry:/var/lib/sentry/files"
+    environment:
+      - SENTRY_REDIS_HOST=sentry-redis
+      - SENTRY_POSTGRES_HOST=postgres
+      - SENTRY_DB_NAME=sentry
+      - SENTRY_DB_USER=sentry
+      - SENTRY_DB_PASSWORD=sentry
+      - SENTRY_SECRET_KEY=4c84cd7d434f08fd230d863a6572e54e4eb821f03568759b54bc00daaf408d2e0f8171ad1c1ed16232b9448706d56da3ad00
+
+  sentry-worker:
+    image: sentry:9.1.2
+    profiles: [sentry]
+    container_name: sentry-worker
+    hostname: sentry-worker
+    restart: always
+    depends_on:
+      sentry-redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    command: "sentry run worker"
+    volumes:
+      - "./data/sentry/sentry:/var/lib/sentry/files"
+    environment:
+      - SENTRY_REDIS_HOST=sentry-redis
+      - SENTRY_POSTGRES_HOST=postgres
+      - SENTRY_DB_NAME=sentry
+      - SENTRY_DB_USER=sentry
+      - SENTRY_DB_PASSWORD=sentry
+      - SENTRY_SECRET_KEY=4c84cd7d434f08fd230d863a6572e54e4eb821f03568759b54bc00daaf408d2e0f8171ad1c1ed16232b9448706d56da3ad00
+  sentry-nginx:
+    image: nginx:alpine
+    profiles: [sentry]
+    ports:
+      - "9000:443"
+    depends_on:
+      - sentry-base
+    volumes:
+      - "./cert.pem:/etc/nginx/certs/cert.pem:ro"
+      - "./key.pem:/etc/nginx/certs/key.pem:ro"
+      - "./nginx.conf:/etc/nginx/conf.d/sentry.conf:ro"

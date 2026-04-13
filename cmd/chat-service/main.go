@@ -13,6 +13,7 @@ import (
 
 	"github.com/Molov30/bank_chat/internal/config"
 	"github.com/Molov30/bank_chat/internal/logger"
+	clientv1 "github.com/Molov30/bank_chat/internal/server-client/v1"
 	serverdebug "github.com/Molov30/bank_chat/internal/server-debug"
 )
 
@@ -41,6 +42,9 @@ func run() (errReturned error) {
 		logger.NewOptions(
 			cfg.Log.Level,
 			logger.WithProductionMode(cfg.Global.Env == "prod"),
+			logger.WithSentryDSN(cfg.Sentry.DSN),
+			logger.WithEnv(cfg.Global.Env),
+			logger.WithCertPath(cfg.TLS.CertPath),
 		),
 	)
 	if err != nil {
@@ -54,10 +58,34 @@ func run() (errReturned error) {
 		return fmt.Errorf("init debug server: %v", err)
 	}
 
+	v1Swagger, err := clientv1.GetSwagger()
+	if err != nil {
+		return fmt.Errorf("get client v1 swagger: %v", err)
+	}
+
+	keycloakClient, err := initKeycloakClient(cfg.Clients.Keycloak, cfg.Global.Env)
+	if err != nil {
+		return fmt.Errorf("init keycloak client: %v", err)
+	}
+
+	srvClient, err := initServerClient(
+		cfg.Servers.Client.Addr,
+		cfg.Servers.Client.AllowOrigins,
+		v1Swagger,
+		cfg.Servers.Client.Access.Resource,
+		cfg.Servers.Client.Access.Role,
+		keycloakClient,
+	)
+	if err != nil {
+		return fmt.Errorf("init server client: %v", err)
+	}
+
 	eg, ctx := errgroup.WithContext(ctx)
 
 	// Run servers.
 	eg.Go(func() error { return srvDebug.Run(ctx) })
+
+	eg.Go(func() error { return srvClient.Run(ctx) })
 
 	// Run services.
 	// Ждут своего часа.

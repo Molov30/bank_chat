@@ -1,0 +1,61 @@
+package schema
+
+import (
+	"time"
+
+	"entgo.io/ent"
+	"entgo.io/ent/schema/edge"
+	"entgo.io/ent/schema/field"
+	"github.com/Molov30/bank_chat/internal/types"
+)
+
+// Message holds the schema definition for the Message entity.
+type Message struct {
+	ent.Schema
+}
+
+// Fields of the Message.
+func (Message) Fields() []ent.Field {
+	return []ent.Field{
+		field.UUID("id", types.MessageID{}).
+			Default(types.NewMessageID).
+			StorageKey("id"),
+
+		field.UUID("author_id", types.UserID{}).
+			Immutable(),
+
+		field.Bool("is_visible_for_client").
+			Default(false),
+
+		field.Bool("is_visible_for_manager").
+			Default(false),
+
+		field.Text("body").
+			Immutable().
+			MaxRuneLen(3000),
+
+		field.Time("checked_at").
+			Optional(),
+
+		field.Bool("is_blocked").
+			Default(false),
+
+		field.Bool("is_service").
+			Default(false).Immutable(),
+
+		field.Time("created_at").
+			Default(time.Now).Immutable(),
+	}
+}
+
+// Edges of the Message.
+func (Message) Edges() []ent.Edge {
+	return []ent.Edge{
+		edge.From("chat", Chat.Type).
+			Ref("messages").
+			Unique(),
+		edge.From("problem", Problem.Type).
+			Ref("messages").
+			Unique(),
+	}
+}
