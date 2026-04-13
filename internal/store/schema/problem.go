@@ -20,10 +20,14 @@ func (Problem) Fields() []ent.Field {
 		field.UUID("id", types.ProblemID{}).
 			Default(types.NewProblemID).
 			StorageKey("id"),
+
 		field.Time("resolved_at").
 			Optional(),
+
 		field.Time("created_at").
-			Default(time.Now),
+			Default(time.Now).
+			Immutable(),
+
 		field.UUID("manager_id", types.UserID{}),
 	}
 }

@@ -31,20 +31,6 @@ func (_u *MessageUpdate) Where(ps ...predicate.Message) *MessageUpdate {
 	return _u
 }
 
-// SetAuthorID sets the "author_id" field.
-func (_u *MessageUpdate) SetAuthorID(v types.UserID) *MessageUpdate {
-	_u.mutation.SetAuthorID(v)
-	return _u
-}
-
-// SetNillableAuthorID sets the "author_id" field if the given value is not nil.
-func (_u *MessageUpdate) SetNillableAuthorID(v *types.UserID) *MessageUpdate {
-	if v != nil {
-		_u.SetAuthorID(*v)
-	}
-	return _u
-}
-
 // SetIsVisibleForClient sets the "is_visible_for_client" field.
 func (_u *MessageUpdate) SetIsVisibleForClient(v bool) *MessageUpdate {
 	_u.mutation.SetIsVisibleForClient(v)
@@ -69,20 +55,6 @@ func (_u *MessageUpdate) SetIsVisibleForManager(v bool) *MessageUpdate {
 func (_u *MessageUpdate) SetNillableIsVisibleForManager(v *bool) *MessageUpdate {
 	if v != nil {
 		_u.SetIsVisibleForManager(*v)
-	}
-	return _u
-}
-
-// SetBody sets the "body" field.
-func (_u *MessageUpdate) SetBody(v string) *MessageUpdate {
-	_u.mutation.SetBody(v)
-	return _u
-}
-
-// SetNillableBody sets the "body" field if the given value is not nil.
-func (_u *MessageUpdate) SetNillableBody(v *string) *MessageUpdate {
-	if v != nil {
-		_u.SetBody(*v)
 	}
 	return _u
 }
@@ -117,34 +89,6 @@ func (_u *MessageUpdate) SetIsBlocked(v bool) *MessageUpdate {
 func (_u *MessageUpdate) SetNillableIsBlocked(v *bool) *MessageUpdate {
 	if v != nil {
 		_u.SetIsBlocked(*v)
-	}
-	return _u
-}
-
-// SetIsService sets the "is_service" field.
-func (_u *MessageUpdate) SetIsService(v bool) *MessageUpdate {
-	_u.mutation.SetIsService(v)
-	return _u
-}
-
-// SetNillableIsService sets the "is_service" field if the given value is not nil.
-func (_u *MessageUpdate) SetNillableIsService(v *bool) *MessageUpdate {
-	if v != nil {
-		_u.SetIsService(*v)
-	}
-	return _u
-}
-
-// SetCreatedAt sets the "created_at" field.
-func (_u *MessageUpdate) SetCreatedAt(v time.Time) *MessageUpdate {
-	_u.mutation.SetCreatedAt(v)
-	return _u
-}
-
-// SetNillableCreatedAt sets the "created_at" field if the given value is not nil.
-func (_u *MessageUpdate) SetNillableCreatedAt(v *time.Time) *MessageUpdate {
-	if v != nil {
-		_u.SetCreatedAt(*v)
 	}
 	return _u
 }
@@ -240,17 +184,11 @@ func (_u *MessageUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			}
 		}
 	}
-	if value, ok := _u.mutation.AuthorID(); ok {
-		_spec.SetField(message.FieldAuthorID, field.TypeUUID, value)
-	}
 	if value, ok := _u.mutation.IsVisibleForClient(); ok {
 		_spec.SetField(message.FieldIsVisibleForClient, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.IsVisibleForManager(); ok {
 		_spec.SetField(message.FieldIsVisibleForManager, field.TypeBool, value)
-	}
-	if value, ok := _u.mutation.Body(); ok {
-		_spec.SetField(message.FieldBody, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.CheckedAt(); ok {
 		_spec.SetField(message.FieldCheckedAt, field.TypeTime, value)
@@ -260,12 +198,6 @@ func (_u *MessageUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.IsBlocked(); ok {
 		_spec.SetField(message.FieldIsBlocked, field.TypeBool, value)
-	}
-	if value, ok := _u.mutation.IsService(); ok {
-		_spec.SetField(message.FieldIsService, field.TypeBool, value)
-	}
-	if value, ok := _u.mutation.CreatedAt(); ok {
-		_spec.SetField(message.FieldCreatedAt, field.TypeTime, value)
 	}
 	if _u.mutation.ChatCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -345,20 +277,6 @@ type MessageUpdateOne struct {
 	mutation *MessageMutation
 }
 
-// SetAuthorID sets the "author_id" field.
-func (_u *MessageUpdateOne) SetAuthorID(v types.UserID) *MessageUpdateOne {
-	_u.mutation.SetAuthorID(v)
-	return _u
-}
-
-// SetNillableAuthorID sets the "author_id" field if the given value is not nil.
-func (_u *MessageUpdateOne) SetNillableAuthorID(v *types.UserID) *MessageUpdateOne {
-	if v != nil {
-		_u.SetAuthorID(*v)
-	}
-	return _u
-}
-
 // SetIsVisibleForClient sets the "is_visible_for_client" field.
 func (_u *MessageUpdateOne) SetIsVisibleForClient(v bool) *MessageUpdateOne {
 	_u.mutation.SetIsVisibleForClient(v)
@@ -383,20 +301,6 @@ func (_u *MessageUpdateOne) SetIsVisibleForManager(v bool) *MessageUpdateOne {
 func (_u *MessageUpdateOne) SetNillableIsVisibleForManager(v *bool) *MessageUpdateOne {
 	if v != nil {
 		_u.SetIsVisibleForManager(*v)
-	}
-	return _u
-}
-
-// SetBody sets the "body" field.
-func (_u *MessageUpdateOne) SetBody(v string) *MessageUpdateOne {
-	_u.mutation.SetBody(v)
-	return _u
-}
-
-// SetNillableBody sets the "body" field if the given value is not nil.
-func (_u *MessageUpdateOne) SetNillableBody(v *string) *MessageUpdateOne {
-	if v != nil {
-		_u.SetBody(*v)
 	}
 	return _u
 }
@@ -431,34 +335,6 @@ func (_u *MessageUpdateOne) SetIsBlocked(v bool) *MessageUpdateOne {
 func (_u *MessageUpdateOne) SetNillableIsBlocked(v *bool) *MessageUpdateOne {
 	if v != nil {
 		_u.SetIsBlocked(*v)
-	}
-	return _u
-}
-
-// SetIsService sets the "is_service" field.
-func (_u *MessageUpdateOne) SetIsService(v bool) *MessageUpdateOne {
-	_u.mutation.SetIsService(v)
-	return _u
-}
-
-// SetNillableIsService sets the "is_service" field if the given value is not nil.
-func (_u *MessageUpdateOne) SetNillableIsService(v *bool) *MessageUpdateOne {
-	if v != nil {
-		_u.SetIsService(*v)
-	}
-	return _u
-}
-
-// SetCreatedAt sets the "created_at" field.
-func (_u *MessageUpdateOne) SetCreatedAt(v time.Time) *MessageUpdateOne {
-	_u.mutation.SetCreatedAt(v)
-	return _u
-}
-
-// SetNillableCreatedAt sets the "created_at" field if the given value is not nil.
-func (_u *MessageUpdateOne) SetNillableCreatedAt(v *time.Time) *MessageUpdateOne {
-	if v != nil {
-		_u.SetCreatedAt(*v)
 	}
 	return _u
 }
@@ -584,17 +460,11 @@ func (_u *MessageUpdateOne) sqlSave(ctx context.Context) (_node *Message, err er
 			}
 		}
 	}
-	if value, ok := _u.mutation.AuthorID(); ok {
-		_spec.SetField(message.FieldAuthorID, field.TypeUUID, value)
-	}
 	if value, ok := _u.mutation.IsVisibleForClient(); ok {
 		_spec.SetField(message.FieldIsVisibleForClient, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.IsVisibleForManager(); ok {
 		_spec.SetField(message.FieldIsVisibleForManager, field.TypeBool, value)
-	}
-	if value, ok := _u.mutation.Body(); ok {
-		_spec.SetField(message.FieldBody, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.CheckedAt(); ok {
 		_spec.SetField(message.FieldCheckedAt, field.TypeTime, value)
@@ -604,12 +474,6 @@ func (_u *MessageUpdateOne) sqlSave(ctx context.Context) (_node *Message, err er
 	}
 	if value, ok := _u.mutation.IsBlocked(); ok {
 		_spec.SetField(message.FieldIsBlocked, field.TypeBool, value)
-	}
-	if value, ok := _u.mutation.IsService(); ok {
-		_spec.SetField(message.FieldIsService, field.TypeBool, value)
-	}
-	if value, ok := _u.mutation.CreatedAt(); ok {
-		_spec.SetField(message.FieldCreatedAt, field.TypeTime, value)
 	}
 	if _u.mutation.ChatCleared() {
 		edge := &sqlgraph.EdgeSpec{

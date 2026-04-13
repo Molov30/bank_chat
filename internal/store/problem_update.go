@@ -51,20 +51,6 @@ func (_u *ProblemUpdate) ClearResolvedAt() *ProblemUpdate {
 	return _u
 }
 
-// SetCreatedAt sets the "created_at" field.
-func (_u *ProblemUpdate) SetCreatedAt(v time.Time) *ProblemUpdate {
-	_u.mutation.SetCreatedAt(v)
-	return _u
-}
-
-// SetNillableCreatedAt sets the "created_at" field if the given value is not nil.
-func (_u *ProblemUpdate) SetNillableCreatedAt(v *time.Time) *ProblemUpdate {
-	if v != nil {
-		_u.SetCreatedAt(*v)
-	}
-	return _u
-}
-
 // SetManagerID sets the "manager_id" field.
 func (_u *ProblemUpdate) SetManagerID(v types.UserID) *ProblemUpdate {
 	_u.mutation.SetManagerID(v)
@@ -187,9 +173,6 @@ func (_u *ProblemUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.ResolvedAtCleared() {
 		_spec.ClearField(problem.FieldResolvedAt, field.TypeTime)
 	}
-	if value, ok := _u.mutation.CreatedAt(); ok {
-		_spec.SetField(problem.FieldCreatedAt, field.TypeTime, value)
-	}
 	if value, ok := _u.mutation.ManagerID(); ok {
 		_spec.SetField(problem.FieldManagerID, field.TypeUUID, value)
 	}
@@ -304,20 +287,6 @@ func (_u *ProblemUpdateOne) SetNillableResolvedAt(v *time.Time) *ProblemUpdateOn
 // ClearResolvedAt clears the value of the "resolved_at" field.
 func (_u *ProblemUpdateOne) ClearResolvedAt() *ProblemUpdateOne {
 	_u.mutation.ClearResolvedAt()
-	return _u
-}
-
-// SetCreatedAt sets the "created_at" field.
-func (_u *ProblemUpdateOne) SetCreatedAt(v time.Time) *ProblemUpdateOne {
-	_u.mutation.SetCreatedAt(v)
-	return _u
-}
-
-// SetNillableCreatedAt sets the "created_at" field if the given value is not nil.
-func (_u *ProblemUpdateOne) SetNillableCreatedAt(v *time.Time) *ProblemUpdateOne {
-	if v != nil {
-		_u.SetCreatedAt(*v)
-	}
 	return _u
 }
 
@@ -472,9 +441,6 @@ func (_u *ProblemUpdateOne) sqlSave(ctx context.Context) (_node *Problem, err er
 	}
 	if _u.mutation.ResolvedAtCleared() {
 		_spec.ClearField(problem.FieldResolvedAt, field.TypeTime)
-	}
-	if value, ok := _u.mutation.CreatedAt(); ok {
-		_spec.SetField(problem.FieldCreatedAt, field.TypeTime, value)
 	}
 	if value, ok := _u.mutation.ManagerID(); ok {
 		_spec.SetField(problem.FieldManagerID, field.TypeUUID, value)

@@ -6,7 +6,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"time"
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
@@ -28,34 +27,6 @@ type ChatUpdate struct {
 // Where appends a list predicates to the ChatUpdate builder.
 func (_u *ChatUpdate) Where(ps ...predicate.Chat) *ChatUpdate {
 	_u.mutation.Where(ps...)
-	return _u
-}
-
-// SetClientID sets the "client_id" field.
-func (_u *ChatUpdate) SetClientID(v types.UserID) *ChatUpdate {
-	_u.mutation.SetClientID(v)
-	return _u
-}
-
-// SetNillableClientID sets the "client_id" field if the given value is not nil.
-func (_u *ChatUpdate) SetNillableClientID(v *types.UserID) *ChatUpdate {
-	if v != nil {
-		_u.SetClientID(*v)
-	}
-	return _u
-}
-
-// SetCreatedAt sets the "created_at" field.
-func (_u *ChatUpdate) SetCreatedAt(v time.Time) *ChatUpdate {
-	_u.mutation.SetCreatedAt(v)
-	return _u
-}
-
-// SetNillableCreatedAt sets the "created_at" field if the given value is not nil.
-func (_u *ChatUpdate) SetNillableCreatedAt(v *time.Time) *ChatUpdate {
-	if v != nil {
-		_u.SetCreatedAt(*v)
-	}
 	return _u
 }
 
@@ -172,12 +143,6 @@ func (_u *ChatUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			}
 		}
 	}
-	if value, ok := _u.mutation.ClientID(); ok {
-		_spec.SetField(chat.FieldClientID, field.TypeUUID, value)
-	}
-	if value, ok := _u.mutation.CreatedAt(); ok {
-		_spec.SetField(chat.FieldCreatedAt, field.TypeTime, value)
-	}
 	if _u.mutation.ProblemsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
@@ -286,34 +251,6 @@ type ChatUpdateOne struct {
 	fields   []string
 	hooks    []Hook
 	mutation *ChatMutation
-}
-
-// SetClientID sets the "client_id" field.
-func (_u *ChatUpdateOne) SetClientID(v types.UserID) *ChatUpdateOne {
-	_u.mutation.SetClientID(v)
-	return _u
-}
-
-// SetNillableClientID sets the "client_id" field if the given value is not nil.
-func (_u *ChatUpdateOne) SetNillableClientID(v *types.UserID) *ChatUpdateOne {
-	if v != nil {
-		_u.SetClientID(*v)
-	}
-	return _u
-}
-
-// SetCreatedAt sets the "created_at" field.
-func (_u *ChatUpdateOne) SetCreatedAt(v time.Time) *ChatUpdateOne {
-	_u.mutation.SetCreatedAt(v)
-	return _u
-}
-
-// SetNillableCreatedAt sets the "created_at" field if the given value is not nil.
-func (_u *ChatUpdateOne) SetNillableCreatedAt(v *time.Time) *ChatUpdateOne {
-	if v != nil {
-		_u.SetCreatedAt(*v)
-	}
-	return _u
 }
 
 // AddProblemIDs adds the "problems" edge to the Problem entity by IDs.
@@ -458,12 +395,6 @@ func (_u *ChatUpdateOne) sqlSave(ctx context.Context) (_node *Chat, err error) {
 				ps[i](selector)
 			}
 		}
-	}
-	if value, ok := _u.mutation.ClientID(); ok {
-		_spec.SetField(chat.FieldClientID, field.TypeUUID, value)
-	}
-	if value, ok := _u.mutation.CreatedAt(); ok {
-		_spec.SetField(chat.FieldCreatedAt, field.TypeTime, value)
 	}
 	if _u.mutation.ProblemsCleared() {
 		edge := &sqlgraph.EdgeSpec{

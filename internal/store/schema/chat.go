@@ -20,10 +20,14 @@ func (Chat) Fields() []ent.Field {
 		field.UUID("id", types.ChatID{}).
 			Default(types.NewChatID).
 			StorageKey("id"),
+
 		field.UUID("client_id", types.UserID{}).
-			Unique(),
+			Unique().
+			Immutable(),
+
 		field.Time("created_at").
-			Default(time.Now),
+			Default(time.Now).
+			Immutable(),
 	}
 }
 

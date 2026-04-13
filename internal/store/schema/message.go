@@ -20,20 +20,31 @@ func (Message) Fields() []ent.Field {
 		field.UUID("id", types.MessageID{}).
 			Default(types.NewMessageID).
 			StorageKey("id"),
-		field.UUID("author_id", types.UserID{}),
+
+		field.UUID("author_id", types.UserID{}).
+			Immutable(),
+
 		field.Bool("is_visible_for_client").
 			Default(false),
+
 		field.Bool("is_visible_for_manager").
 			Default(false),
-		field.Text("body"),
+
+		field.Text("body").
+			Immutable().
+			MaxRuneLen(3000),
+
 		field.Time("checked_at").
 			Optional(),
+
 		field.Bool("is_blocked").
 			Default(false),
+
 		field.Bool("is_service").
-			Default(false),
+			Default(false).Immutable(),
+
 		field.Time("created_at").
-			Default(time.Now),
+			Default(time.Now).Immutable(),
 	}
 }
 
