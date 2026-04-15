@@ -53,9 +53,11 @@ func (Message) Edges() []ent.Edge {
 	return []ent.Edge{
 		edge.From("chat", Chat.Type).
 			Ref("messages").
+			Required().
 			Unique(),
 		edge.From("problem", Problem.Type).
 			Ref("messages").
-			Unique(),
+			Unique().
+			Required(),
 	}
 }

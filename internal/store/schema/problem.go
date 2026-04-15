@@ -37,7 +37,8 @@ func (Problem) Edges() []ent.Edge {
 	return []ent.Edge{
 		edge.From("chat", Chat.Type).
 			Ref("problems").
-			Unique(),
+			Unique().
+			Required(),
 		edge.To("messages", Message.Type),
 	}
 }

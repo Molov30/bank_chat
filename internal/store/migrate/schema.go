@@ -31,8 +31,8 @@ var (
 		{Name: "is_blocked", Type: field.TypeBool, Default: false},
 		{Name: "is_service", Type: field.TypeBool, Default: false},
 		{Name: "created_at", Type: field.TypeTime},
-		{Name: "chat_messages", Type: field.TypeUUID, Nullable: true},
-		{Name: "problem_messages", Type: field.TypeUUID, Nullable: true},
+		{Name: "chat_messages", Type: field.TypeUUID},
+		{Name: "problem_messages", Type: field.TypeUUID},
 	}
 	// MessagesTable holds the schema information for the "messages" table.
 	MessagesTable = &schema.Table{
@@ -44,13 +44,13 @@ var (
 				Symbol:     "messages_chats_messages",
 				Columns:    []*schema.Column{MessagesColumns[9]},
 				RefColumns: []*schema.Column{ChatsColumns[0]},
-				OnDelete:   schema.SetNull,
+				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "messages_problems_messages",
 				Columns:    []*schema.Column{MessagesColumns[10]},
 				RefColumns: []*schema.Column{ProblemsColumns[0]},
-				OnDelete:   schema.SetNull,
+				OnDelete:   schema.NoAction,
 			},
 		},
 	}
@@ -60,7 +60,7 @@ var (
 		{Name: "resolved_at", Type: field.TypeTime, Nullable: true},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "manager_id", Type: field.TypeUUID},
-		{Name: "chat_problems", Type: field.TypeUUID, Nullable: true},
+		{Name: "chat_problems", Type: field.TypeUUID},
 	}
 	// ProblemsTable holds the schema information for the "problems" table.
 	ProblemsTable = &schema.Table{
@@ -72,7 +72,7 @@ var (
 				Symbol:     "problems_chats_problems",
 				Columns:    []*schema.Column{ProblemsColumns[4]},
 				RefColumns: []*schema.Column{ChatsColumns[0]},
-				OnDelete:   schema.SetNull,
+				OnDelete:   schema.NoAction,
 			},
 		},
 	}

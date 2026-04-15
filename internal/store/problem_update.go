@@ -71,14 +71,6 @@ func (_u *ProblemUpdate) SetChatID(id types.ChatID) *ProblemUpdate {
 	return _u
 }
 
-// SetNillableChatID sets the "chat" edge to the Chat entity by ID if the given value is not nil.
-func (_u *ProblemUpdate) SetNillableChatID(id *types.ChatID) *ProblemUpdate {
-	if id != nil {
-		_u = _u.SetChatID(*id)
-	}
-	return _u
-}
-
 // SetChat sets the "chat" edge to the Chat entity.
 func (_u *ProblemUpdate) SetChat(v *Chat) *ProblemUpdate {
 	return _u.SetChatID(v.ID)
@@ -158,7 +150,23 @@ func (_u *ProblemUpdate) ExecX(ctx context.Context) {
 	}
 }
 
+// check runs all checks and user-defined validators on the builder.
+func (_u *ProblemUpdate) check() error {
+	if v, ok := _u.mutation.ManagerID(); ok {
+		if err := v.Validate(); err != nil {
+			return &ValidationError{Name: "manager_id", err: fmt.Errorf(`store: validator failed for field "Problem.manager_id": %w`, err)}
+		}
+	}
+	if _u.mutation.ChatCleared() && len(_u.mutation.ChatIDs()) > 0 {
+		return errors.New(`store: clearing a required unique edge "Problem.chat"`)
+	}
+	return nil
+}
+
 func (_u *ProblemUpdate) sqlSave(ctx context.Context) (_node int, err error) {
+	if err := _u.check(); err != nil {
+		return _node, err
+	}
 	_spec := sqlgraph.NewUpdateSpec(problem.Table, problem.Columns, sqlgraph.NewFieldSpec(problem.FieldID, field.TypeUUID))
 	if ps := _u.mutation.predicates; len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
@@ -310,14 +318,6 @@ func (_u *ProblemUpdateOne) SetChatID(id types.ChatID) *ProblemUpdateOne {
 	return _u
 }
 
-// SetNillableChatID sets the "chat" edge to the Chat entity by ID if the given value is not nil.
-func (_u *ProblemUpdateOne) SetNillableChatID(id *types.ChatID) *ProblemUpdateOne {
-	if id != nil {
-		_u = _u.SetChatID(*id)
-	}
-	return _u
-}
-
 // SetChat sets the "chat" edge to the Chat entity.
 func (_u *ProblemUpdateOne) SetChat(v *Chat) *ProblemUpdateOne {
 	return _u.SetChatID(v.ID)
@@ -410,7 +410,23 @@ func (_u *ProblemUpdateOne) ExecX(ctx context.Context) {
 	}
 }
 
+// check runs all checks and user-defined validators on the builder.
+func (_u *ProblemUpdateOne) check() error {
+	if v, ok := _u.mutation.ManagerID(); ok {
+		if err := v.Validate(); err != nil {
+			return &ValidationError{Name: "manager_id", err: fmt.Errorf(`store: validator failed for field "Problem.manager_id": %w`, err)}
+		}
+	}
+	if _u.mutation.ChatCleared() && len(_u.mutation.ChatIDs()) > 0 {
+		return errors.New(`store: clearing a required unique edge "Problem.chat"`)
+	}
+	return nil
+}
+
 func (_u *ProblemUpdateOne) sqlSave(ctx context.Context) (_node *Problem, err error) {
+	if err := _u.check(); err != nil {
+		return _node, err
+	}
 	_spec := sqlgraph.NewUpdateSpec(problem.Table, problem.Columns, sqlgraph.NewFieldSpec(problem.FieldID, field.TypeUUID))
 	id, ok := _u.mutation.ID()
 	if !ok {

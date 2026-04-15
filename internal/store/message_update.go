@@ -99,14 +99,6 @@ func (_u *MessageUpdate) SetChatID(id types.ChatID) *MessageUpdate {
 	return _u
 }
 
-// SetNillableChatID sets the "chat" edge to the Chat entity by ID if the given value is not nil.
-func (_u *MessageUpdate) SetNillableChatID(id *types.ChatID) *MessageUpdate {
-	if id != nil {
-		_u = _u.SetChatID(*id)
-	}
-	return _u
-}
-
 // SetChat sets the "chat" edge to the Chat entity.
 func (_u *MessageUpdate) SetChat(v *Chat) *MessageUpdate {
 	return _u.SetChatID(v.ID)
@@ -115,14 +107,6 @@ func (_u *MessageUpdate) SetChat(v *Chat) *MessageUpdate {
 // SetProblemID sets the "problem" edge to the Problem entity by ID.
 func (_u *MessageUpdate) SetProblemID(id types.ProblemID) *MessageUpdate {
 	_u.mutation.SetProblemID(id)
-	return _u
-}
-
-// SetNillableProblemID sets the "problem" edge to the Problem entity by ID if the given value is not nil.
-func (_u *MessageUpdate) SetNillableProblemID(id *types.ProblemID) *MessageUpdate {
-	if id != nil {
-		_u = _u.SetProblemID(*id)
-	}
 	return _u
 }
 
@@ -175,7 +159,21 @@ func (_u *MessageUpdate) ExecX(ctx context.Context) {
 	}
 }
 
+// check runs all checks and user-defined validators on the builder.
+func (_u *MessageUpdate) check() error {
+	if _u.mutation.ChatCleared() && len(_u.mutation.ChatIDs()) > 0 {
+		return errors.New(`store: clearing a required unique edge "Message.chat"`)
+	}
+	if _u.mutation.ProblemCleared() && len(_u.mutation.ProblemIDs()) > 0 {
+		return errors.New(`store: clearing a required unique edge "Message.problem"`)
+	}
+	return nil
+}
+
 func (_u *MessageUpdate) sqlSave(ctx context.Context) (_node int, err error) {
+	if err := _u.check(); err != nil {
+		return _node, err
+	}
 	_spec := sqlgraph.NewUpdateSpec(message.Table, message.Columns, sqlgraph.NewFieldSpec(message.FieldID, field.TypeUUID))
 	if ps := _u.mutation.predicates; len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
@@ -345,14 +343,6 @@ func (_u *MessageUpdateOne) SetChatID(id types.ChatID) *MessageUpdateOne {
 	return _u
 }
 
-// SetNillableChatID sets the "chat" edge to the Chat entity by ID if the given value is not nil.
-func (_u *MessageUpdateOne) SetNillableChatID(id *types.ChatID) *MessageUpdateOne {
-	if id != nil {
-		_u = _u.SetChatID(*id)
-	}
-	return _u
-}
-
 // SetChat sets the "chat" edge to the Chat entity.
 func (_u *MessageUpdateOne) SetChat(v *Chat) *MessageUpdateOne {
 	return _u.SetChatID(v.ID)
@@ -361,14 +351,6 @@ func (_u *MessageUpdateOne) SetChat(v *Chat) *MessageUpdateOne {
 // SetProblemID sets the "problem" edge to the Problem entity by ID.
 func (_u *MessageUpdateOne) SetProblemID(id types.ProblemID) *MessageUpdateOne {
 	_u.mutation.SetProblemID(id)
-	return _u
-}
-
-// SetNillableProblemID sets the "problem" edge to the Problem entity by ID if the given value is not nil.
-func (_u *MessageUpdateOne) SetNillableProblemID(id *types.ProblemID) *MessageUpdateOne {
-	if id != nil {
-		_u = _u.SetProblemID(*id)
-	}
 	return _u
 }
 
@@ -434,7 +416,21 @@ func (_u *MessageUpdateOne) ExecX(ctx context.Context) {
 	}
 }
 
+// check runs all checks and user-defined validators on the builder.
+func (_u *MessageUpdateOne) check() error {
+	if _u.mutation.ChatCleared() && len(_u.mutation.ChatIDs()) > 0 {
+		return errors.New(`store: clearing a required unique edge "Message.chat"`)
+	}
+	if _u.mutation.ProblemCleared() && len(_u.mutation.ProblemIDs()) > 0 {
+		return errors.New(`store: clearing a required unique edge "Message.problem"`)
+	}
+	return nil
+}
+
 func (_u *MessageUpdateOne) sqlSave(ctx context.Context) (_node *Message, err error) {
+	if err := _u.check(); err != nil {
+		return _node, err
+	}
 	_spec := sqlgraph.NewUpdateSpec(message.Table, message.Columns, sqlgraph.NewFieldSpec(message.FieldID, field.TypeUUID))
 	id, ok := _u.mutation.ID()
 	if !ok {

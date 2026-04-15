@@ -77,14 +77,6 @@ func (_c *ProblemCreate) SetChatID(id types.ChatID) *ProblemCreate {
 	return _c
 }
 
-// SetNillableChatID sets the "chat" edge to the Chat entity by ID if the given value is not nil.
-func (_c *ProblemCreate) SetNillableChatID(id *types.ChatID) *ProblemCreate {
-	if id != nil {
-		_c = _c.SetChatID(*id)
-	}
-	return _c
-}
-
 // SetChat sets the "chat" edge to the Chat entity.
 func (_c *ProblemCreate) SetChat(v *Chat) *ProblemCreate {
 	return _c.SetChatID(v.ID)
@@ -167,6 +159,9 @@ func (_c *ProblemCreate) check() error {
 		if err := v.Validate(); err != nil {
 			return &ValidationError{Name: "id", err: fmt.Errorf(`store: validator failed for field "Problem.id": %w`, err)}
 		}
+	}
+	if len(_c.mutation.ChatIDs()) == 0 {
+		return &ValidationError{Name: "chat", err: errors.New(`store: missing required edge "Problem.chat"`)}
 	}
 	return nil
 }
