@@ -57,6 +57,20 @@ func (_c *ProblemCreate) SetManagerID(v types.UserID) *ProblemCreate {
 	return _c
 }
 
+// SetNillableManagerID sets the "manager_id" field if the given value is not nil.
+func (_c *ProblemCreate) SetNillableManagerID(v *types.UserID) *ProblemCreate {
+	if v != nil {
+		_c.SetManagerID(*v)
+	}
+	return _c
+}
+
+// SetChatID sets the "chat_id" field.
+func (_c *ProblemCreate) SetChatID(v types.ChatID) *ProblemCreate {
+	_c.mutation.SetChatID(v)
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *ProblemCreate) SetID(v types.ProblemID) *ProblemCreate {
 	_c.mutation.SetID(v)
@@ -68,12 +82,6 @@ func (_c *ProblemCreate) SetNillableID(v *types.ProblemID) *ProblemCreate {
 	if v != nil {
 		_c.SetID(*v)
 	}
-	return _c
-}
-
-// SetChatID sets the "chat" edge to the Chat entity by ID.
-func (_c *ProblemCreate) SetChatID(id types.ChatID) *ProblemCreate {
-	_c.mutation.SetChatID(id)
 	return _c
 }
 
@@ -147,12 +155,17 @@ func (_c *ProblemCreate) check() error {
 	if _, ok := _c.mutation.CreatedAt(); !ok {
 		return &ValidationError{Name: "created_at", err: errors.New(`store: missing required field "Problem.created_at"`)}
 	}
-	if _, ok := _c.mutation.ManagerID(); !ok {
-		return &ValidationError{Name: "manager_id", err: errors.New(`store: missing required field "Problem.manager_id"`)}
-	}
 	if v, ok := _c.mutation.ManagerID(); ok {
 		if err := v.Validate(); err != nil {
 			return &ValidationError{Name: "manager_id", err: fmt.Errorf(`store: validator failed for field "Problem.manager_id": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.ChatID(); !ok {
+		return &ValidationError{Name: "chat_id", err: errors.New(`store: missing required field "Problem.chat_id"`)}
+	}
+	if v, ok := _c.mutation.ChatID(); ok {
+		if err := v.Validate(); err != nil {
+			return &ValidationError{Name: "chat_id", err: fmt.Errorf(`store: validator failed for field "Problem.chat_id": %w`, err)}
 		}
 	}
 	if v, ok := _c.mutation.ID(); ok {
@@ -224,7 +237,7 @@ func (_c *ProblemCreate) createSpec() (*Problem, *sqlgraph.CreateSpec) {
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
-		_node.chat_problems = &nodes[0]
+		_node.ChatID = nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.MessagesIDs(); len(nodes) > 0 {

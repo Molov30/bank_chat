@@ -21,6 +21,8 @@ const (
 	FieldCreatedAt = "created_at"
 	// FieldManagerID holds the string denoting the manager_id field in the database.
 	FieldManagerID = "manager_id"
+	// FieldChatID holds the string denoting the chat_id field in the database.
+	FieldChatID = "chat_id"
 	// EdgeChat holds the string denoting the chat edge name in mutations.
 	EdgeChat = "chat"
 	// EdgeMessages holds the string denoting the messages edge name in mutations.
@@ -33,14 +35,14 @@ const (
 	// It exists in this package in order to avoid circular dependency with the "chat" package.
 	ChatInverseTable = "chats"
 	// ChatColumn is the table column denoting the chat relation/edge.
-	ChatColumn = "chat_problems"
+	ChatColumn = "chat_id"
 	// MessagesTable is the table that holds the messages relation/edge.
 	MessagesTable = "messages"
 	// MessagesInverseTable is the table name for the Message entity.
 	// It exists in this package in order to avoid circular dependency with the "message" package.
 	MessagesInverseTable = "messages"
 	// MessagesColumn is the table column denoting the messages relation/edge.
-	MessagesColumn = "problem_messages"
+	MessagesColumn = "problem_id"
 )
 
 // Columns holds all SQL columns for problem fields.
@@ -49,23 +51,13 @@ var Columns = []string{
 	FieldResolvedAt,
 	FieldCreatedAt,
 	FieldManagerID,
-}
-
-// ForeignKeys holds the SQL foreign-keys that are owned by the "problems"
-// table and are not defined as standalone fields in the schema.
-var ForeignKeys = []string{
-	"chat_problems",
+	FieldChatID,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
 func ValidColumn(column string) bool {
 	for i := range Columns {
 		if column == Columns[i] {
-			return true
-		}
-	}
-	for i := range ForeignKeys {
-		if column == ForeignKeys[i] {
 			return true
 		}
 	}
@@ -100,6 +92,11 @@ func ByCreatedAt(opts ...sql.OrderTermOption) OrderOption {
 // ByManagerID orders the results by the manager_id field.
 func ByManagerID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldManagerID, opts...).ToFunc()
+}
+
+// ByChatID orders the results by the chat_id field.
+func ByChatID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldChatID, opts...).ToFunc()
 }
 
 // ByChatField orders the results by chat field.

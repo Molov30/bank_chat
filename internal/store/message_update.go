@@ -93,21 +93,37 @@ func (_u *MessageUpdate) SetNillableIsBlocked(v *bool) *MessageUpdate {
 	return _u
 }
 
-// SetChatID sets the "chat" edge to the Chat entity by ID.
-func (_u *MessageUpdate) SetChatID(id types.ChatID) *MessageUpdate {
-	_u.mutation.SetChatID(id)
+// SetChatID sets the "chat_id" field.
+func (_u *MessageUpdate) SetChatID(v types.ChatID) *MessageUpdate {
+	_u.mutation.SetChatID(v)
+	return _u
+}
+
+// SetNillableChatID sets the "chat_id" field if the given value is not nil.
+func (_u *MessageUpdate) SetNillableChatID(v *types.ChatID) *MessageUpdate {
+	if v != nil {
+		_u.SetChatID(*v)
+	}
+	return _u
+}
+
+// SetProblemID sets the "problem_id" field.
+func (_u *MessageUpdate) SetProblemID(v types.ProblemID) *MessageUpdate {
+	_u.mutation.SetProblemID(v)
+	return _u
+}
+
+// SetNillableProblemID sets the "problem_id" field if the given value is not nil.
+func (_u *MessageUpdate) SetNillableProblemID(v *types.ProblemID) *MessageUpdate {
+	if v != nil {
+		_u.SetProblemID(*v)
+	}
 	return _u
 }
 
 // SetChat sets the "chat" edge to the Chat entity.
 func (_u *MessageUpdate) SetChat(v *Chat) *MessageUpdate {
 	return _u.SetChatID(v.ID)
-}
-
-// SetProblemID sets the "problem" edge to the Problem entity by ID.
-func (_u *MessageUpdate) SetProblemID(id types.ProblemID) *MessageUpdate {
-	_u.mutation.SetProblemID(id)
-	return _u
 }
 
 // SetProblem sets the "problem" edge to the Problem entity.
@@ -161,6 +177,16 @@ func (_u *MessageUpdate) ExecX(ctx context.Context) {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *MessageUpdate) check() error {
+	if v, ok := _u.mutation.ChatID(); ok {
+		if err := v.Validate(); err != nil {
+			return &ValidationError{Name: "chat_id", err: fmt.Errorf(`store: validator failed for field "Message.chat_id": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.ProblemID(); ok {
+		if err := v.Validate(); err != nil {
+			return &ValidationError{Name: "problem_id", err: fmt.Errorf(`store: validator failed for field "Message.problem_id": %w`, err)}
+		}
+	}
 	if _u.mutation.ChatCleared() && len(_u.mutation.ChatIDs()) > 0 {
 		return errors.New(`store: clearing a required unique edge "Message.chat"`)
 	}
@@ -181,6 +207,9 @@ func (_u *MessageUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 				ps[i](selector)
 			}
 		}
+	}
+	if _u.mutation.AuthorIDCleared() {
+		_spec.ClearField(message.FieldAuthorID, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.IsVisibleForClient(); ok {
 		_spec.SetField(message.FieldIsVisibleForClient, field.TypeBool, value)
@@ -337,21 +366,37 @@ func (_u *MessageUpdateOne) SetNillableIsBlocked(v *bool) *MessageUpdateOne {
 	return _u
 }
 
-// SetChatID sets the "chat" edge to the Chat entity by ID.
-func (_u *MessageUpdateOne) SetChatID(id types.ChatID) *MessageUpdateOne {
-	_u.mutation.SetChatID(id)
+// SetChatID sets the "chat_id" field.
+func (_u *MessageUpdateOne) SetChatID(v types.ChatID) *MessageUpdateOne {
+	_u.mutation.SetChatID(v)
+	return _u
+}
+
+// SetNillableChatID sets the "chat_id" field if the given value is not nil.
+func (_u *MessageUpdateOne) SetNillableChatID(v *types.ChatID) *MessageUpdateOne {
+	if v != nil {
+		_u.SetChatID(*v)
+	}
+	return _u
+}
+
+// SetProblemID sets the "problem_id" field.
+func (_u *MessageUpdateOne) SetProblemID(v types.ProblemID) *MessageUpdateOne {
+	_u.mutation.SetProblemID(v)
+	return _u
+}
+
+// SetNillableProblemID sets the "problem_id" field if the given value is not nil.
+func (_u *MessageUpdateOne) SetNillableProblemID(v *types.ProblemID) *MessageUpdateOne {
+	if v != nil {
+		_u.SetProblemID(*v)
+	}
 	return _u
 }
 
 // SetChat sets the "chat" edge to the Chat entity.
 func (_u *MessageUpdateOne) SetChat(v *Chat) *MessageUpdateOne {
 	return _u.SetChatID(v.ID)
-}
-
-// SetProblemID sets the "problem" edge to the Problem entity by ID.
-func (_u *MessageUpdateOne) SetProblemID(id types.ProblemID) *MessageUpdateOne {
-	_u.mutation.SetProblemID(id)
-	return _u
 }
 
 // SetProblem sets the "problem" edge to the Problem entity.
@@ -418,6 +463,16 @@ func (_u *MessageUpdateOne) ExecX(ctx context.Context) {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *MessageUpdateOne) check() error {
+	if v, ok := _u.mutation.ChatID(); ok {
+		if err := v.Validate(); err != nil {
+			return &ValidationError{Name: "chat_id", err: fmt.Errorf(`store: validator failed for field "Message.chat_id": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.ProblemID(); ok {
+		if err := v.Validate(); err != nil {
+			return &ValidationError{Name: "problem_id", err: fmt.Errorf(`store: validator failed for field "Message.problem_id": %w`, err)}
+		}
+	}
 	if _u.mutation.ChatCleared() && len(_u.mutation.ChatIDs()) > 0 {
 		return errors.New(`store: clearing a required unique edge "Message.chat"`)
 	}
@@ -455,6 +510,9 @@ func (_u *MessageUpdateOne) sqlSave(ctx context.Context) (_node *Message, err er
 				ps[i](selector)
 			}
 		}
+	}
+	if _u.mutation.AuthorIDCleared() {
+		_spec.ClearField(message.FieldAuthorID, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.IsVisibleForClient(); ok {
 		_spec.SetField(message.FieldIsVisibleForClient, field.TypeBool, value)

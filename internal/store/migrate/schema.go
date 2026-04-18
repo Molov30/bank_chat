@@ -23,7 +23,7 @@ var (
 	// MessagesColumns holds the columns for the "messages" table.
 	MessagesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
-		{Name: "author_id", Type: field.TypeUUID},
+		{Name: "author_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "is_visible_for_client", Type: field.TypeBool, Default: false},
 		{Name: "is_visible_for_manager", Type: field.TypeBool, Default: false},
 		{Name: "body", Type: field.TypeString, Size: 3000},
@@ -31,8 +31,8 @@ var (
 		{Name: "is_blocked", Type: field.TypeBool, Default: false},
 		{Name: "is_service", Type: field.TypeBool, Default: false},
 		{Name: "created_at", Type: field.TypeTime},
-		{Name: "chat_messages", Type: field.TypeUUID},
-		{Name: "problem_messages", Type: field.TypeUUID},
+		{Name: "chat_id", Type: field.TypeUUID},
+		{Name: "problem_id", Type: field.TypeUUID},
 	}
 	// MessagesTable holds the schema information for the "messages" table.
 	MessagesTable = &schema.Table{
@@ -59,8 +59,8 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "resolved_at", Type: field.TypeTime, Nullable: true},
 		{Name: "created_at", Type: field.TypeTime},
-		{Name: "manager_id", Type: field.TypeUUID},
-		{Name: "chat_problems", Type: field.TypeUUID},
+		{Name: "manager_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "chat_id", Type: field.TypeUUID},
 	}
 	// ProblemsTable holds the schema information for the "problems" table.
 	ProblemsTable = &schema.Table{

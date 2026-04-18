@@ -25,11 +25,12 @@ type Problem struct {
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// ManagerID holds the value of the "manager_id" field.
 	ManagerID types.UserID `json:"manager_id,omitempty"`
+	// ChatID holds the value of the "chat_id" field.
+	ChatID types.ChatID `json:"chat_id,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the ProblemQuery when eager-loading is set.
-	Edges         ProblemEdges `json:"edges"`
-	chat_problems *types.ChatID
-	selectValues  sql.SelectValues
+	Edges        ProblemEdges `json:"edges"`
+	selectValues sql.SelectValues
 }
 
 // ProblemEdges holds the relations/edges for other nodes in the graph.
@@ -70,12 +71,12 @@ func (*Problem) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case problem.FieldResolvedAt, problem.FieldCreatedAt:
 			values[i] = new(sql.NullTime)
+		case problem.FieldChatID:
+			values[i] = new(types.ChatID)
 		case problem.FieldID:
 			values[i] = new(types.ProblemID)
 		case problem.FieldManagerID:
 			values[i] = new(types.UserID)
-		case problem.ForeignKeys[0]: // chat_problems
-			values[i] = &sql.NullScanner{S: new(types.ChatID)}
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -115,12 +116,11 @@ func (_m *Problem) assignValues(columns []string, values []any) error {
 			} else if value != nil {
 				_m.ManagerID = *value
 			}
-		case problem.ForeignKeys[0]:
-			if value, ok := values[i].(*sql.NullScanner); !ok {
-				return fmt.Errorf("unexpected type %T for field chat_problems", values[i])
-			} else if value.Valid {
-				_m.chat_problems = new(types.ChatID)
-				*_m.chat_problems = *value.S.(*types.ChatID)
+		case problem.FieldChatID:
+			if value, ok := values[i].(*types.ChatID); !ok {
+				return fmt.Errorf("unexpected type %T for field chat_id", values[i])
+			} else if value != nil {
+				_m.ChatID = *value
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -176,6 +176,9 @@ func (_m *Problem) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("manager_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.ManagerID))
+	builder.WriteString(", ")
+	builder.WriteString("chat_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ChatID))
 	builder.WriteByte(')')
 	return builder.String()
 }

@@ -22,7 +22,8 @@ func (Message) Fields() []ent.Field {
 			StorageKey("id"),
 
 		field.UUID("author_id", types.UserID{}).
-			Immutable(),
+			Immutable().
+			Optional(),
 
 		field.Bool("is_visible_for_client").
 			Default(false),
@@ -45,6 +46,10 @@ func (Message) Fields() []ent.Field {
 
 		field.Time("created_at").
 			Default(time.Now).Immutable(),
+
+		field.UUID("chat_id", types.ChatID{}),
+
+		field.UUID("problem_id", types.ProblemID{}),
 	}
 }
 
@@ -54,10 +59,13 @@ func (Message) Edges() []ent.Edge {
 		edge.From("chat", Chat.Type).
 			Ref("messages").
 			Required().
-			Unique(),
+			Unique().
+			Field("chat_id"),
+
 		edge.From("problem", Problem.Type).
 			Ref("messages").
 			Unique().
-			Required(),
+			Required().
+			Field("problem_id"),
 	}
 }

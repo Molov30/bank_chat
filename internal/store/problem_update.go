@@ -65,9 +65,23 @@ func (_u *ProblemUpdate) SetNillableManagerID(v *types.UserID) *ProblemUpdate {
 	return _u
 }
 
-// SetChatID sets the "chat" edge to the Chat entity by ID.
-func (_u *ProblemUpdate) SetChatID(id types.ChatID) *ProblemUpdate {
-	_u.mutation.SetChatID(id)
+// ClearManagerID clears the value of the "manager_id" field.
+func (_u *ProblemUpdate) ClearManagerID() *ProblemUpdate {
+	_u.mutation.ClearManagerID()
+	return _u
+}
+
+// SetChatID sets the "chat_id" field.
+func (_u *ProblemUpdate) SetChatID(v types.ChatID) *ProblemUpdate {
+	_u.mutation.SetChatID(v)
+	return _u
+}
+
+// SetNillableChatID sets the "chat_id" field if the given value is not nil.
+func (_u *ProblemUpdate) SetNillableChatID(v *types.ChatID) *ProblemUpdate {
+	if v != nil {
+		_u.SetChatID(*v)
+	}
 	return _u
 }
 
@@ -157,6 +171,11 @@ func (_u *ProblemUpdate) check() error {
 			return &ValidationError{Name: "manager_id", err: fmt.Errorf(`store: validator failed for field "Problem.manager_id": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.ChatID(); ok {
+		if err := v.Validate(); err != nil {
+			return &ValidationError{Name: "chat_id", err: fmt.Errorf(`store: validator failed for field "Problem.chat_id": %w`, err)}
+		}
+	}
 	if _u.mutation.ChatCleared() && len(_u.mutation.ChatIDs()) > 0 {
 		return errors.New(`store: clearing a required unique edge "Problem.chat"`)
 	}
@@ -183,6 +202,9 @@ func (_u *ProblemUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.ManagerID(); ok {
 		_spec.SetField(problem.FieldManagerID, field.TypeUUID, value)
+	}
+	if _u.mutation.ManagerIDCleared() {
+		_spec.ClearField(problem.FieldManagerID, field.TypeUUID)
 	}
 	if _u.mutation.ChatCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -312,9 +334,23 @@ func (_u *ProblemUpdateOne) SetNillableManagerID(v *types.UserID) *ProblemUpdate
 	return _u
 }
 
-// SetChatID sets the "chat" edge to the Chat entity by ID.
-func (_u *ProblemUpdateOne) SetChatID(id types.ChatID) *ProblemUpdateOne {
-	_u.mutation.SetChatID(id)
+// ClearManagerID clears the value of the "manager_id" field.
+func (_u *ProblemUpdateOne) ClearManagerID() *ProblemUpdateOne {
+	_u.mutation.ClearManagerID()
+	return _u
+}
+
+// SetChatID sets the "chat_id" field.
+func (_u *ProblemUpdateOne) SetChatID(v types.ChatID) *ProblemUpdateOne {
+	_u.mutation.SetChatID(v)
+	return _u
+}
+
+// SetNillableChatID sets the "chat_id" field if the given value is not nil.
+func (_u *ProblemUpdateOne) SetNillableChatID(v *types.ChatID) *ProblemUpdateOne {
+	if v != nil {
+		_u.SetChatID(*v)
+	}
 	return _u
 }
 
@@ -417,6 +453,11 @@ func (_u *ProblemUpdateOne) check() error {
 			return &ValidationError{Name: "manager_id", err: fmt.Errorf(`store: validator failed for field "Problem.manager_id": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.ChatID(); ok {
+		if err := v.Validate(); err != nil {
+			return &ValidationError{Name: "chat_id", err: fmt.Errorf(`store: validator failed for field "Problem.chat_id": %w`, err)}
+		}
+	}
 	if _u.mutation.ChatCleared() && len(_u.mutation.ChatIDs()) > 0 {
 		return errors.New(`store: clearing a required unique edge "Problem.chat"`)
 	}
@@ -460,6 +501,9 @@ func (_u *ProblemUpdateOne) sqlSave(ctx context.Context) (_node *Problem, err er
 	}
 	if value, ok := _u.mutation.ManagerID(); ok {
 		_spec.SetField(problem.FieldManagerID, field.TypeUUID, value)
+	}
+	if _u.mutation.ManagerIDCleared() {
+		_spec.ClearField(problem.FieldManagerID, field.TypeUUID)
 	}
 	if _u.mutation.ChatCleared() {
 		edge := &sqlgraph.EdgeSpec{

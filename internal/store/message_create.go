@@ -29,6 +29,14 @@ func (_c *MessageCreate) SetAuthorID(v types.UserID) *MessageCreate {
 	return _c
 }
 
+// SetNillableAuthorID sets the "author_id" field if the given value is not nil.
+func (_c *MessageCreate) SetNillableAuthorID(v *types.UserID) *MessageCreate {
+	if v != nil {
+		_c.SetAuthorID(*v)
+	}
+	return _c
+}
+
 // SetIsVisibleForClient sets the "is_visible_for_client" field.
 func (_c *MessageCreate) SetIsVisibleForClient(v bool) *MessageCreate {
 	_c.mutation.SetIsVisibleForClient(v)
@@ -119,6 +127,18 @@ func (_c *MessageCreate) SetNillableCreatedAt(v *time.Time) *MessageCreate {
 	return _c
 }
 
+// SetChatID sets the "chat_id" field.
+func (_c *MessageCreate) SetChatID(v types.ChatID) *MessageCreate {
+	_c.mutation.SetChatID(v)
+	return _c
+}
+
+// SetProblemID sets the "problem_id" field.
+func (_c *MessageCreate) SetProblemID(v types.ProblemID) *MessageCreate {
+	_c.mutation.SetProblemID(v)
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *MessageCreate) SetID(v types.MessageID) *MessageCreate {
 	_c.mutation.SetID(v)
@@ -133,21 +153,9 @@ func (_c *MessageCreate) SetNillableID(v *types.MessageID) *MessageCreate {
 	return _c
 }
 
-// SetChatID sets the "chat" edge to the Chat entity by ID.
-func (_c *MessageCreate) SetChatID(id types.ChatID) *MessageCreate {
-	_c.mutation.SetChatID(id)
-	return _c
-}
-
 // SetChat sets the "chat" edge to the Chat entity.
 func (_c *MessageCreate) SetChat(v *Chat) *MessageCreate {
 	return _c.SetChatID(v.ID)
-}
-
-// SetProblemID sets the "problem" edge to the Problem entity by ID.
-func (_c *MessageCreate) SetProblemID(id types.ProblemID) *MessageCreate {
-	_c.mutation.SetProblemID(id)
-	return _c
 }
 
 // SetProblem sets the "problem" edge to the Problem entity.
@@ -218,9 +226,6 @@ func (_c *MessageCreate) defaults() {
 
 // check runs all checks and user-defined validators on the builder.
 func (_c *MessageCreate) check() error {
-	if _, ok := _c.mutation.AuthorID(); !ok {
-		return &ValidationError{Name: "author_id", err: errors.New(`store: missing required field "Message.author_id"`)}
-	}
 	if v, ok := _c.mutation.AuthorID(); ok {
 		if err := v.Validate(); err != nil {
 			return &ValidationError{Name: "author_id", err: fmt.Errorf(`store: validator failed for field "Message.author_id": %w`, err)}
@@ -248,6 +253,22 @@ func (_c *MessageCreate) check() error {
 	}
 	if _, ok := _c.mutation.CreatedAt(); !ok {
 		return &ValidationError{Name: "created_at", err: errors.New(`store: missing required field "Message.created_at"`)}
+	}
+	if _, ok := _c.mutation.ChatID(); !ok {
+		return &ValidationError{Name: "chat_id", err: errors.New(`store: missing required field "Message.chat_id"`)}
+	}
+	if v, ok := _c.mutation.ChatID(); ok {
+		if err := v.Validate(); err != nil {
+			return &ValidationError{Name: "chat_id", err: fmt.Errorf(`store: validator failed for field "Message.chat_id": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.ProblemID(); !ok {
+		return &ValidationError{Name: "problem_id", err: errors.New(`store: missing required field "Message.problem_id"`)}
+	}
+	if v, ok := _c.mutation.ProblemID(); ok {
+		if err := v.Validate(); err != nil {
+			return &ValidationError{Name: "problem_id", err: fmt.Errorf(`store: validator failed for field "Message.problem_id": %w`, err)}
+		}
 	}
 	if v, ok := _c.mutation.ID(); ok {
 		if err := v.Validate(); err != nil {
@@ -341,7 +362,7 @@ func (_c *MessageCreate) createSpec() (*Message, *sqlgraph.CreateSpec) {
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
-		_node.chat_messages = &nodes[0]
+		_node.ChatID = nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.ProblemIDs(); len(nodes) > 0 {
@@ -358,7 +379,7 @@ func (_c *MessageCreate) createSpec() (*Message, *sqlgraph.CreateSpec) {
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
-		_node.problem_messages = &nodes[0]
+		_node.ProblemID = nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec

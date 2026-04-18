@@ -27,7 +27,6 @@ type MessageQuery struct {
 	predicates  []predicate.Message
 	withChat    *ChatQuery
 	withProblem *ProblemQuery
-	withFKs     bool
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -407,19 +406,12 @@ func (_q *MessageQuery) prepareQuery(ctx context.Context) error {
 func (_q *MessageQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Message, error) {
 	var (
 		nodes       = []*Message{}
-		withFKs     = _q.withFKs
 		_spec       = _q.querySpec()
 		loadedTypes = [2]bool{
 			_q.withChat != nil,
 			_q.withProblem != nil,
 		}
 	)
-	if _q.withChat != nil || _q.withProblem != nil {
-		withFKs = true
-	}
-	if withFKs {
-		_spec.Node.Columns = append(_spec.Node.Columns, message.ForeignKeys...)
-	}
 	_spec.ScanValues = func(columns []string) ([]any, error) {
 		return (*Message).scanValues(nil, columns)
 	}
@@ -457,10 +449,7 @@ func (_q *MessageQuery) loadChat(ctx context.Context, query *ChatQuery, nodes []
 	ids := make([]types.ChatID, 0, len(nodes))
 	nodeids := make(map[types.ChatID][]*Message)
 	for i := range nodes {
-		if nodes[i].chat_messages == nil {
-			continue
-		}
-		fk := *nodes[i].chat_messages
+		fk := nodes[i].ChatID
 		if _, ok := nodeids[fk]; !ok {
 			ids = append(ids, fk)
 		}
@@ -477,7 +466,7 @@ func (_q *MessageQuery) loadChat(ctx context.Context, query *ChatQuery, nodes []
 	for _, n := range neighbors {
 		nodes, ok := nodeids[n.ID]
 		if !ok {
-			return fmt.Errorf(`unexpected foreign-key "chat_messages" returned %v`, n.ID)
+			return fmt.Errorf(`unexpected foreign-key "chat_id" returned %v`, n.ID)
 		}
 		for i := range nodes {
 			assign(nodes[i], n)
@@ -489,10 +478,7 @@ func (_q *MessageQuery) loadProblem(ctx context.Context, query *ProblemQuery, no
 	ids := make([]types.ProblemID, 0, len(nodes))
 	nodeids := make(map[types.ProblemID][]*Message)
 	for i := range nodes {
-		if nodes[i].problem_messages == nil {
-			continue
-		}
-		fk := *nodes[i].problem_messages
+		fk := nodes[i].ProblemID
 		if _, ok := nodeids[fk]; !ok {
 			ids = append(ids, fk)
 		}
@@ -509,7 +495,7 @@ func (_q *MessageQuery) loadProblem(ctx context.Context, query *ProblemQuery, no
 	for _, n := range neighbors {
 		nodes, ok := nodeids[n.ID]
 		if !ok {
-			return fmt.Errorf(`unexpected foreign-key "problem_messages" returned %v`, n.ID)
+			return fmt.Errorf(`unexpected foreign-key "problem_id" returned %v`, n.ID)
 		}
 		for i := range nodes {
 			assign(nodes[i], n)
@@ -542,6 +528,12 @@ func (_q *MessageQuery) querySpec() *sqlgraph.QuerySpec {
 			if fields[i] != message.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
+		}
+		if _q.withChat != nil {
+			_spec.Node.AddColumnOnce(message.FieldChatID)
+		}
+		if _q.withProblem != nil {
+			_spec.Node.AddColumnOnce(message.FieldProblemID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

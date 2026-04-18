@@ -28,7 +28,10 @@ func (Problem) Fields() []ent.Field {
 			Default(time.Now).
 			Immutable(),
 
-		field.UUID("manager_id", types.UserID{}),
+		field.UUID("manager_id", types.UserID{}).
+			Optional(),
+
+		field.UUID("chat_id", types.ChatID{}),
 	}
 }
 
@@ -38,7 +41,9 @@ func (Problem) Edges() []ent.Edge {
 		edge.From("chat", Chat.Type).
 			Ref("problems").
 			Unique().
-			Required(),
+			Required().
+			Field("chat_id"),
+
 		edge.To("messages", Message.Type),
 	}
 }

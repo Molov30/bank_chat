@@ -36,12 +36,14 @@ type Message struct {
 	IsService bool `json:"is_service,omitempty"`
 	// CreatedAt holds the value of the "created_at" field.
 	CreatedAt time.Time `json:"created_at,omitempty"`
+	// ChatID holds the value of the "chat_id" field.
+	ChatID types.ChatID `json:"chat_id,omitempty"`
+	// ProblemID holds the value of the "problem_id" field.
+	ProblemID types.ProblemID `json:"problem_id,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the MessageQuery when eager-loading is set.
-	Edges            MessageEdges `json:"edges"`
-	chat_messages    *types.ChatID
-	problem_messages *types.ProblemID
-	selectValues     sql.SelectValues
+	Edges        MessageEdges `json:"edges"`
+	selectValues sql.SelectValues
 }
 
 // MessageEdges holds the relations/edges for other nodes in the graph.
@@ -88,14 +90,14 @@ func (*Message) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullString)
 		case message.FieldCheckedAt, message.FieldCreatedAt:
 			values[i] = new(sql.NullTime)
+		case message.FieldChatID:
+			values[i] = new(types.ChatID)
 		case message.FieldID:
 			values[i] = new(types.MessageID)
+		case message.FieldProblemID:
+			values[i] = new(types.ProblemID)
 		case message.FieldAuthorID:
 			values[i] = new(types.UserID)
-		case message.ForeignKeys[0]: // chat_messages
-			values[i] = &sql.NullScanner{S: new(types.ChatID)}
-		case message.ForeignKeys[1]: // problem_messages
-			values[i] = &sql.NullScanner{S: new(types.ProblemID)}
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -165,19 +167,17 @@ func (_m *Message) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.CreatedAt = value.Time
 			}
-		case message.ForeignKeys[0]:
-			if value, ok := values[i].(*sql.NullScanner); !ok {
-				return fmt.Errorf("unexpected type %T for field chat_messages", values[i])
-			} else if value.Valid {
-				_m.chat_messages = new(types.ChatID)
-				*_m.chat_messages = *value.S.(*types.ChatID)
+		case message.FieldChatID:
+			if value, ok := values[i].(*types.ChatID); !ok {
+				return fmt.Errorf("unexpected type %T for field chat_id", values[i])
+			} else if value != nil {
+				_m.ChatID = *value
 			}
-		case message.ForeignKeys[1]:
-			if value, ok := values[i].(*sql.NullScanner); !ok {
-				return fmt.Errorf("unexpected type %T for field problem_messages", values[i])
-			} else if value.Valid {
-				_m.problem_messages = new(types.ProblemID)
-				*_m.problem_messages = *value.S.(*types.ProblemID)
+		case message.FieldProblemID:
+			if value, ok := values[i].(*types.ProblemID); !ok {
+				return fmt.Errorf("unexpected type %T for field problem_id", values[i])
+			} else if value != nil {
+				_m.ProblemID = *value
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -248,6 +248,12 @@ func (_m *Message) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("created_at=")
 	builder.WriteString(_m.CreatedAt.Format(time.ANSIC))
+	builder.WriteString(", ")
+	builder.WriteString("chat_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ChatID))
+	builder.WriteString(", ")
+	builder.WriteString("problem_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ProblemID))
 	builder.WriteByte(')')
 	return builder.String()
 }

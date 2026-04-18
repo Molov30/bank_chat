@@ -31,14 +31,14 @@ const (
 	// It exists in this package in order to avoid circular dependency with the "problem" package.
 	ProblemsInverseTable = "problems"
 	// ProblemsColumn is the table column denoting the problems relation/edge.
-	ProblemsColumn = "chat_problems"
+	ProblemsColumn = "chat_id"
 	// MessagesTable is the table that holds the messages relation/edge.
 	MessagesTable = "messages"
 	// MessagesInverseTable is the table name for the Message entity.
 	// It exists in this package in order to avoid circular dependency with the "message" package.
 	MessagesInverseTable = "messages"
 	// MessagesColumn is the table column denoting the messages relation/edge.
-	MessagesColumn = "chat_messages"
+	MessagesColumn = "chat_id"
 )
 
 // Columns holds all SQL columns for chat fields.
