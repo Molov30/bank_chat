@@ -6,6 +6,7 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
+	"entgo.io/ent/schema/index"
 	"github.com/Molov30/bank_chat/internal/types"
 )
 
@@ -67,5 +68,11 @@ func (Message) Edges() []ent.Edge {
 			Unique().
 			Required().
 			Field("problem_id"),
+	}
+}
+
+func (Message) Indexes() []ent.Index {
+	return []ent.Index{
+		index.Fields("chat_id", "is_visible_for_client", "created_at"),
 	}
 }
