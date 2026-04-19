@@ -6,6 +6,8 @@ import (
 	"github.com/labstack/echo/v4"
 	"github.com/labstack/echo/v4/middleware"
 	"go.uber.org/zap"
+
+	"github.com/Molov30/bank_chat/internal/errors"
 )
 
 // bodyLimitSize is the HTTP request body size limit.
@@ -41,14 +43,15 @@ func NewRequestLogger(lg *zap.Logger) echo.MiddlewareFunc {
 				zap.String("path", v.URIPath),
 				zap.String("request_id", v.RequestID),
 				zap.String("user_agent", v.UserAgent),
-				zap.Int("status", v.Status),
 				zap.String("user_id", uid),
 			}
 
 			if v.Error != nil {
-				fields = append(fields, zap.Error(v.Error))
+				status := errors.GetServerErrorCode(v.Error)
+				fields = append(fields, zap.Error(v.Error), zap.Int("status", status))
 				lg.Error("request", fields...)
 			} else {
+				fields = append(fields, zap.Int("status", v.Status))
 				lg.Info("request", fields...)
 			}
 

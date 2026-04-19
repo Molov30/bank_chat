@@ -95,7 +95,7 @@ tasks:
   tests:
     cmds:
       - echo "- Tests"
-      - go test -race ./...
+      - go test -race -v ./...
 
   tests:integration:
     env:
@@ -110,7 +110,7 @@ tasks:
       TEST_KEYCLOAK_TEST_PASSWORD: Password
     cmds:
       - echo "- Integration tests"
-      - go test -tags integration -count 1 -race ./...
+      - go test -tags integration -count 1 -race -v ./...
 
   build:
     cmds:

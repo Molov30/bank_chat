@@ -25,7 +25,9 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/GetHistoryResponse"
+                oneOf:
+                  - $ref: "#/components/schemas/GetHistoryResponse"
+                  - $ref: "#/components/schemas/Error"
 security:
   - bearerAuth: [ ]
 
@@ -49,6 +51,22 @@ components:
           path: "github.com/Molov30/bank_chat/internal/types"
 
   schemas:
+    Error:
+      required: [ message, code ]
+      properties:
+        code:
+          $ref: "#/components/schemas/ErrorCode"
+        message:
+          type: string
+        details:
+          type: string
+
+    ErrorCode:
+      type: integer
+      description: contains HTTP error codes and specific business logic error codes (the last must be >= 1000).
+      # TODO: Конкретные коды появятся в следующем уроке.
+      minimum: 400
+
     GetHistoryRequest:
       properties:
         pageSize:
@@ -71,9 +89,11 @@ components:
             type: array
             items:
               $ref: "#/components/schemas/Message"
+        next:
+            type: string
 
     Message:
-      required: [ id, authorId, body, createdAt ]
+      required: [ id, body, createdAt, isBlocked, isReceived, isService ]
       properties:
         id:
           type: string
@@ -92,3 +112,9 @@ components:
         createdAt:
           type: string
           format: date-time
+        isBlocked:
+          type: boolean
+        isReceived:
+          type: boolean
+        isService:
+          type: boolean

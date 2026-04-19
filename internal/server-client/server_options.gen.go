@@ -10,6 +10,7 @@ import (
 	"github.com/getkin/kin-openapi/openapi3"
 	errors461e464ebed9 "github.com/kazhuravlev/options-gen/pkg/errors"
 	validator461e464ebed9 "github.com/kazhuravlev/options-gen/pkg/validator"
+	"github.com/labstack/echo/v4"
 	"go.uber.org/zap"
 )
 
@@ -24,6 +25,7 @@ func NewOptions(
 	resource string,
 	role string,
 	keyclokClient *keycloakclient.Client,
+	errorHandler echo.HTTPErrorHandler,
 	options ...OptOptionsSetter,
 ) Options {
 	var o Options
@@ -38,6 +40,7 @@ func NewOptions(
 	o.resource = resource
 	o.role = role
 	o.keyclokClient = keyclokClient
+	o.errorHandler = errorHandler
 
 	for _, opt := range options {
 		opt(&o)
@@ -55,6 +58,7 @@ func (o *Options) Validate() error {
 	errs.Add(errors461e464ebed9.NewValidationError("resource", _validate_Options_resource(o)))
 	errs.Add(errors461e464ebed9.NewValidationError("role", _validate_Options_role(o)))
 	errs.Add(errors461e464ebed9.NewValidationError("keyclokClient", _validate_Options_keyclokClient(o)))
+	errs.Add(errors461e464ebed9.NewValidationError("errorHandler", _validate_Options_errorHandler(o)))
 	return errs.AsError()
 }
 
@@ -110,6 +114,13 @@ func _validate_Options_role(o *Options) error {
 func _validate_Options_keyclokClient(o *Options) error {
 	if err := validator461e464ebed9.GetValidatorFor(o).Var(o.keyclokClient, "required"); err != nil {
 		return fmt461e464ebed9.Errorf("field `keyclokClient` did not pass the test: %w", err)
+	}
+	return nil
+}
+
+func _validate_Options_errorHandler(o *Options) error {
+	if err := validator461e464ebed9.GetValidatorFor(o).Var(o.errorHandler, "required"); err != nil {
+		return fmt461e464ebed9.Errorf("field `errorHandler` did not pass the test: %w", err)
 	}
 	return nil
 }

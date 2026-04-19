@@ -27,6 +27,17 @@ const (
 	BearerAuthScopes = "bearerAuth.Scopes"
 )
 
+// Error defines model for Error.
+type Error struct {
+	// Code contains HTTP error codes and specific business logic error codes (the last must be >= 1000).
+	Code    ErrorCode `json:"code"`
+	Details *string   `json:"details,omitempty"`
+	Message string    `json:"message"`
+}
+
+// ErrorCode contains HTTP error codes and specific business logic error codes (the last must be >= 1000).
+type ErrorCode = int
+
 // GetHistoryRequest defines model for GetHistoryRequest.
 type GetHistoryRequest struct {
 	Cursor   *string `json:"cursor,omitempty"`
@@ -40,15 +51,19 @@ type GetHistoryResponse struct {
 
 // Message defines model for Message.
 type Message struct {
-	AuthorId  types.UserID    `json:"authorId"`
-	Body      string          `json:"body"`
-	CreatedAt time.Time       `json:"createdAt"`
-	Id        types.MessageID `json:"id"`
+	AuthorId   *types.UserID   `json:"authorId,omitempty"`
+	Body       string          `json:"body"`
+	CreatedAt  time.Time       `json:"createdAt"`
+	Id         types.MessageID `json:"id"`
+	IsBlocked  bool            `json:"isBlocked"`
+	IsReceived bool            `json:"isReceived"`
+	IsService  bool            `json:"isService"`
 }
 
 // MessagesPage defines model for MessagesPage.
 type MessagesPage struct {
 	Messages []Message `json:"messages"`
+	Next     *string   `json:"next,omitempty"`
 }
 
 // XRequestIDHeader defines model for XRequestIDHeader.
@@ -148,13 +163,15 @@ type PostGetHistoryResponseObject interface {
 	VisitPostGetHistoryResponse(w http.ResponseWriter) error
 }
 
-type PostGetHistory200JSONResponse GetHistoryResponse
+type PostGetHistory200JSONResponse struct {
+	union json.RawMessage
+}
 
 func (response PostGetHistory200JSONResponse) VisitPostGetHistoryResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(200)
 
-	return json.NewEncoder(w).Encode(response)
+	return json.NewEncoder(w).Encode(response.union)
 }
 
 // StrictServerInterface represents all server handlers.
@@ -210,18 +227,21 @@ func (sh *strictHandler) PostGetHistory(ctx echo.Context, params PostGetHistoryP
 // Base64 encoded, gzipped, json marshaled Swagger object
 var swaggerSpec = []string{
 
-	"H4sIAAAAAAAC/7RUXWvjSgz9K0b3Pjqxe/tS/NY23DYXCuV2ly2UsExs1Z6t56MaOTRb/N+XGU8SZ12W",
-	"sh9PYSxFOjrnSK9QGmWNRs0OilewgoRCRgqv+//xuUPHy8U1igrJf5MaCmiGZwpaKIQC7mcxc7ZcQAqE",
-	"z50krKBg6jAFVzaohP/3oyElGAroOllBCry1/v+OSeoaUniZ1WYWP/ofN99DGEdnUllDPCDmBgqoJTfd",
-	"el4ald2Y1mxO82wt9NPnshGcSc1IWrRZKAl93/c7UGHOK+Rr6djQNnYLhclYJJYYUsqOnAkEHEPuU7Ci",
-	"xjv5FX1QiRepOgXFSZ6noKTevfajeiw1EgQM48bOGu1w2rkSHKj7m/ARCvgrOyiWxRmyG3RO1OhuRY3g",
-	"Cx8UeBgKrPoUYta0hei4MbSs3q3Qr9H/lswfHdJy4WNrU23f5LkkFIzVOR/BrATjjKXCCdY+BVn9nOki",
-	"U7/ZdMeyBCh75uPc4ylHkg3CTnRTMRr2klG5d/rEUxPnFURiO7HMvvAqbAqWHUne3vkqQ7c1CkI67zwN",
-	"u9e/O5r/+/QB4n75FkP0wHvDbAc6pH40QWrJrY9cCP2U3HXW05xcNoKTy1ai5uT8dgkpbJCcNP7+bE78",
-	"CMaiFlZCAafzfH4KadAl4Mvq/WYF2syw0xW6kqTlocoVcuKlSpohcw6hJgkf99sAt8bxYUdDg8N9fHib",
-	"60NKNrmf/WrgGR1fRJuXRjPqgE5Y28oydM++OA/xdXQ6f6Tr9IB9Zzd/h8OH4coEjv7J8z8CIB6ygOCY",
-	"8J2bk1Y6noc7PLJXYHRsrIeV58shbXZ8H5db4AZbY5V3yJAFKXTURo8VWdaaUrSNcVyc5Wd55m2z6r8F",
-	"AAD//4oL2Pv0BgAA",
+	"H4sIAAAAAAAC/6xVXW/rNgz9KwK3hw1wYnfdw4WBPfRju82AYsVth12gCwZFZmKttqQr0UGzwv99oOwk",
+	"duO7dR9PtkRKPDyHpF5A2dpZg4YC5C/gpJc1Evq4+vgBPzUYaHF9g7JAz3vaQA5lt0zAyBohh4+z3nO2",
+	"uIYEPH5qtMcCcvINJhBUibXk02vra0mQQ9PoAhKgnePzgbw2G0jgebaxs36TP2F+gDC0znTtrKcOMZWQ",
+	"w0ZT2azmytbpra3s9jxLV9I8/aZKSak2hN7IKo1XQtu27R5UzPN7721Mznnr0JPGuK1sgfz90uMacvgi",
+	"PXKV9qfTePSKHdsECiSpq3h2nFibQI0hyA1O2NohYY8Hx6SLv2wTOAbJX6DAoLx2pC0roawhqU0QNw8P",
+	"dwLZUfC5IKQpRHCo9ForsWqCNhiCqOxGq5HfV1SiqGQgUTeBxArFr02WneN34izLsq/nkECtja6bGvJv",
+	"s+ygGZO6Qc+5vUe60YGs3/VqTXDZ+NBxfMKMkxu813/E5Gr53EU640iHuGcTYdtXgYOzJuBp5EKS/DsV",
+	"bzvOwx0T/1qQeAHLcHuUcBxCNlRavyjeXOH/rXyn2uTngH5xzbaVLXaTPCuPkrC4oBHMQhLOSNd4grVN",
+	"QBf/rml7pv7fpk1Ah8vKqicsBvmtrK1Qmog2fECFevt5+z36rVY4ZX4lekw0UjkkbghhFG94+aBUuoI6",
+	"qZe+xeO/JqzDG+uTk+hxS+/ljtcGn+nNQyXAMo4+VI3XtLvn6zsYK5Qe/UXDuuxXP+x1//GXB+gHZuQs",
+	"Wo+FUBK5rh+1WdsIRlPFlktpnsR941h3cVVKEleVRkPi4m4BCWzRh26Mbc84F+vQSKchh/N5Nj+HJBZK",
+	"xJduDq0e+bTdkBkPw/dIgmtHlJ0nzy7mXbKd2xPubKDj0IgBjg/e47QIR5f05EFslx3PGOiy7zueyGgi",
+	"OulcpVWMnv4eGOLL4C38K8FPJ2o7lpQf1rjRjb3I0TdZ9o8AWIM/rT+b9hSUfsa2yRseRWiXEfNYon1j",
+	"iEoHmseneFCQEcywFB+XzHBAv90rNL7uGrdYWVdzTXVekEDjq74q8zStrJJVaQPl77J3WcqFtmz/DAAA",
+	"//9vPHpt9wgAAA==",
 }
 
 // GetSwagger returns the content of the embedded swagger specification file

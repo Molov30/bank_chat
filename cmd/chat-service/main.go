@@ -41,7 +41,7 @@ func run() (errReturned error) {
 	err = logger.Init(
 		logger.NewOptions(
 			cfg.Log.Level,
-			logger.WithProductionMode(cfg.Global.Env == "prod"),
+			logger.WithProductionMode(cfg.Global.IsProd()),
 			logger.WithSentryDSN(cfg.Sentry.DSN),
 			logger.WithEnv(cfg.Global.Env),
 			logger.WithCertPath(cfg.TLS.CertPath),
@@ -63,19 +63,22 @@ func run() (errReturned error) {
 		return fmt.Errorf("get client v1 swagger: %v", err)
 	}
 
-	keycloakClient, err := initKeycloakClient(cfg.Clients.Keycloak, cfg.Global.Env)
+	keycloakClient, err := initKeycloakClient(cfg.Clients.Keycloak, cfg.Global.IsProd())
 	if err != nil {
 		return fmt.Errorf("init keycloak client: %v", err)
 	}
 
-	srvClient, err := initServerClient(
-		cfg.Servers.Client.Addr,
-		cfg.Servers.Client.AllowOrigins,
-		v1Swagger,
-		cfg.Servers.Client.Access.Resource,
-		cfg.Servers.Client.Access.Role,
-		keycloakClient,
-	)
+	srvClient, err := initServerClient(ctx,
+		NewOptions(
+			cfg.Servers.Client.Addr,
+			cfg.Servers.Client.AllowOrigins,
+			v1Swagger,
+			cfg.Servers.Client.Access.Resource,
+			cfg.Servers.Client.Access.Role,
+			keycloakClient,
+			cfg.Servers.Client.DB,
+			WithProdMode(cfg.Global.IsProd()),
+		))
 	if err != nil {
 		return fmt.Errorf("init server client: %v", err)
 	}

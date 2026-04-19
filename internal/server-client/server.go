@@ -35,6 +35,7 @@ type Options struct {
 	resource      string                   `option:"mandatory" validate:"required"`
 	role          string                   `option:"mandatory" validate:"required"`
 	keyclokClient *keycloakclient.Client   `option:"mandatory" validate:"required"`
+	errorHandler  echo.HTTPErrorHandler    `option:"mandatory" validate:"required"`
 }
 
 type Server struct {
@@ -48,6 +49,7 @@ func New(opts Options) (*Server, error) {
 	}
 
 	e := echo.New()
+	e.HTTPErrorHandler = opts.errorHandler
 	e.Use(
 		middlewares.NewRecovery(opts.logger),
 		middlewares.NewRequestLogger(opts.logger),

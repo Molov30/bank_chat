@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/getkin/kin-openapi/openapi3"
@@ -8,35 +9,66 @@ import (
 
 	keycloakclient "github.com/Molov30/bank_chat/internal/clients/keycloak"
 	"github.com/Molov30/bank_chat/internal/config"
+	messagesrepo "github.com/Molov30/bank_chat/internal/repositories/messages"
 	serverclient "github.com/Molov30/bank_chat/internal/server-client"
+	"github.com/Molov30/bank_chat/internal/server-client/errhandler"
 	clientv1 "github.com/Molov30/bank_chat/internal/server-client/v1"
+	"github.com/Molov30/bank_chat/internal/store"
+	gethistory "github.com/Molov30/bank_chat/internal/usecases/client/get-history"
 )
 
 const nameServerClient = "server-client"
 
-func initServerClient(
-	addr string,
-	allowOrigins []string,
-	v1Swagger *openapi3.T,
-	resource, role string,
-	kClient *keycloakclient.Client,
-) (*serverclient.Server, error) {
+//go:generate options-gen -out-filename=server_client_options.gen.go -from-struct=Options
+type Options struct {
+	addr         string                 `option:"mandatory" validate:"required,hostname_port"`
+	allowOrigins []string               `option:"mandatory" validate:"required,dive,url"`
+	v1Swagger    *openapi3.T            `option:"mandatory" validate:"required"`
+	resource     string                 `option:"mandatory" validate:"required"`
+	role         string                 `option:"mandatory" validate:"required"`
+	kClient      *keycloakclient.Client `option:"mandatory" validate:"required"`
+	dbConfig     config.PostgresConfig  `option:"mandatory" validate:"required"`
+	prodMode     bool
+}
+
+func initServerClient(ctx context.Context, opts Options) (*serverclient.Server, error) {
 	lg := zap.L().Named(nameServerClient)
 
-	v1Handlers, err := clientv1.NewHandlers(clientv1.NewOptions(lg))
+	db, err := initDB(ctx, opts.dbConfig, opts.prodMode)
+	if err != nil {
+		return nil, fmt.Errorf("failed to init db: %v", err)
+	}
+
+	msgRepo, err := messagesrepo.New(messagesrepo.NewOptions(db))
+	if err != nil {
+		return nil, fmt.Errorf("failed to new message repo: %v", err)
+	}
+
+	getHistoryUseCase, err := gethistory.New(gethistory.NewOptions(msgRepo))
+	if err != nil {
+		return nil, fmt.Errorf("failed to new get history use case :%v", err)
+	}
+
+	v1Handlers, err := clientv1.NewHandlers(clientv1.NewOptions(getHistoryUseCase))
 	if err != nil {
 		return nil, fmt.Errorf("create v1 handlers: %v", err)
 	}
+	errHandler, err := errhandler.New(errhandler.NewOptions(lg, opts.prodMode, errhandler.ResponseBuilder))
+	if err != nil {
+		return nil, fmt.Errorf("failed to new error handler: %v", err)
+	}
 
+	//nolint:contextcheck // request context is obtained inside echo middleware via eCtx.Request().Context()
 	srv, err := serverclient.New(serverclient.NewOptions(
 		lg,
-		addr,
-		allowOrigins,
-		v1Swagger,
+		opts.addr,
+		opts.allowOrigins,
+		opts.v1Swagger,
 		v1Handlers,
-		resource,
-		role,
-		kClient,
+		opts.resource,
+		opts.role,
+		opts.kClient,
+		errHandler.Handle,
 	))
 	if err != nil {
 		return nil, fmt.Errorf("build server: %v", err)
@@ -45,8 +77,8 @@ func initServerClient(
 	return srv, nil
 }
 
-func initKeycloakClient(cfg config.KeycloakConfig, env string) (*keycloakclient.Client, error) {
-	if cfg.DebugMode && env == "prod" {
+func initKeycloakClient(cfg config.KeycloakConfig, isProd bool) (*keycloakclient.Client, error) {
+	if cfg.DebugMode && isProd {
 		zap.L().Warn("keycloak client debug mode is enabled in production environment")
 	}
 
@@ -61,4 +93,25 @@ func initKeycloakClient(cfg config.KeycloakConfig, env string) (*keycloakclient.
 		return nil, fmt.Errorf("failed to create keycloak client: %v", err)
 	}
 	return client, nil
+}
+
+func initDB(ctx context.Context, cfg config.PostgresConfig, isProd bool) (*store.Database, error) {
+	if cfg.Debug && isProd {
+		zap.L().Warn("PSQL client debug mode is enabled in production environment")
+	}
+	client, err := store.NewPSQLClient(store.NewPSQLOptions(
+		cfg.Address,
+		cfg.User,
+		cfg.Password,
+		cfg.Database,
+	))
+	if err != nil {
+		return nil, fmt.Errorf("failed to new psql client: %v", err)
+	}
+
+	if err := client.Schema.Create(ctx); err != nil {
+		return nil, fmt.Errorf("failed to create db schemas: %v", err)
+	}
+
+	return store.NewDatabase(client), nil
 }
