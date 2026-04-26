@@ -43,14 +43,16 @@ func (h Handlers) PostGetHistory(eCtx echo.Context, params PostGetHistoryParams)
 }
 
 func getHistryUseCaseRespToHandlerResp(in gethistory.Response) GetHistoryResponse {
-	var resp GetHistoryResponse
 	msgs := make([]Message, 0, len(in.Messages))
 	for _, msg := range in.Messages {
 		msgs = append(msgs, useCaseMessageToHandlerMessage(msg))
 	}
-	resp.Data.Messages = msgs
-	resp.Data.Next = pointer.Ptr(in.NextCursor)
-	return resp
+	return GetHistoryResponse{
+		Data: &MessagesPage{
+			Messages: msgs,
+			Next:     in.NextCursor,
+		},
+	}
 }
 
 func useCaseMessageToHandlerMessage(in gethistory.Message) Message {

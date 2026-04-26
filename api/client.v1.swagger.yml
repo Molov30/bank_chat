@@ -25,9 +25,26 @@ paths:
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: "#/components/schemas/GetHistoryResponse"
-                  - $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/GetHistoryResponse"
+
+  /sendMessage:
+    post:
+      description: Send new message to the chat.
+      parameters:
+        - $ref: "#/components/parameters/XRequestIDHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendMessageRequest"
+      responses:
+        '200':
+          description: Message created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SendMessageResponse"
 security:
   - bearerAuth: [ ]
 
@@ -64,8 +81,47 @@ components:
     ErrorCode:
       type: integer
       description: contains HTTP error codes and specific business logic error codes (the last must be >= 1000).
-      # TODO: Конкретные коды появятся в следующем уроке.
+      enum:
+        - 1000
+        - 1001
+      x-enum-varnames:
+        - ErrorCodeCreateChatError
+        - ErrorCodeCreateProblemError
       minimum: 400
+
+    SendMessageRequest:
+      required: [messageBody    ]
+      properties:
+        messageBody:
+          type: string
+          minLength: 1
+          maxLength: 3000
+
+    SendMessageResponse:
+      properties:
+        data:
+          $ref: "#/components/schemas/MessageHeader"
+        error:
+          $ref: "#/components/schemas/Error"
+
+    MessageHeader:
+      required: [ createdAt, id]
+      properties:
+        authorId:
+          type: string
+          format: uuid
+          x-go-type: types.UserID
+          x-go-import:
+            path: "github.com/Molov30/bank_chat/internal/types"
+        createdAt:
+          type: string
+          format: date-time
+        id:
+          type: string
+          format: uuid
+          x-go-type: types.MessageID
+          x-go-type-import:
+            path: "github.com/Molov30/bank_chat/internal/types"
 
     GetHistoryRequest:
       properties:
@@ -77,13 +133,14 @@ components:
           type: string
 
     GetHistoryResponse:
-      required: [ data ]
       properties:
         data:
           $ref: "#/components/schemas/MessagesPage"
+        error:
+          $ref: "#/components/schemas/Error"
 
     MessagesPage:
-      required: [ messages ]
+      required: [ messages, next ]
       properties:
         messages:
             type: array

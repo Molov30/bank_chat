@@ -23,6 +23,7 @@ vars:
     - entgo.io/ent/cmd/ent@v0.14.6
     - github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen@v2.6.0
     - go.uber.org/mock/mockgen@v0.6.0
+    - github.com/onsi/ginkgo/v2/ginkgo@v2.28.1
 
   DOCKER_COMPOSE_PATHS:
     - ./deploy/local/docker-compose.yml
@@ -43,6 +44,9 @@ vars:
   CLIENT_V1_SRC: ./api/client.v1.swagger.yml
   CLIENT_V1_DST: ./internal/server-client/v1/server.gen.go
   CLIENT_V1_PKG: clientv1
+
+  E2E_CLIENT_V1_DST: ./tests/e2e/api/client/v1/client.gen.go
+  E2E_CLIENT_V1_PKG: apiclientv1
 
 tasks:
   default:
@@ -112,6 +116,23 @@ tasks:
       - echo "- Integration tests"
       - go test -tags integration -count 1 -race -v ./...
 
+  tests:e2e:
+    env:
+      E2E_CLIENT_V1_API_ENDPOINT: http://localhost:8080/v1
+
+      E2E_KEYCLOAK_BASE_PATH: http://localhost:3010
+      E2E_KEYCLOAK_REALM: Bank
+      E2E_KEYCLOAK_CLIENT_ID: e2e-testing
+      E2E_KEYCLOAK_CLIENT_SECRET: u6nB0MiAgNlW2NNSc1uWebxaCPre6Gxr
+      E2E_KEYCLOAK_CLIENT_DEBUG: false
+      E2E_KEYCLOAK_CLIENTS: e2e_client0,e2e_client1
+    cmds:
+      - echo "- End-to-end tests..."
+      - "docker exec local-postgres-1 psql -U chat-service -d postgres -c 'TRUNCATE TABLE messages, chats, problems RESTART IDENTITY CASCADE;'"
+      # NOTE: It's important to run tests serial (without `-p` flag) – for correct `clientsPool` sharing.
+      - "ginkgo --fail-fast --timeout=1m --tags e2e {{.CLI_ARGS}} ./tests/e2e"
+
+
   build:
     cmds:
       - echo "- Build"
@@ -137,6 +158,7 @@ tasks:
     - task: gen:api
     - task: gen:types
     - task: ent:gen
+    - task: gen:e2e
 
   gen:api:
     cmds:
@@ -149,7 +171,13 @@ tasks:
         sh: echo '{{range $i, $t := .TYPES}}{{if $i}},{{end}}{{$t}}{{end}}'
     cmds:
       - echo "Generate types..."
-      - "{{.WITH_TOOL}}  gen-types {{.TYPES_PKG}} {{.TYPES_LIST}} {{.TYPES_DST}}"
+      - "{{.WITH_TOOL}} gen-types {{.TYPES_PKG}} {{.TYPES_LIST}} {{.TYPES_DST}}"
+
+  gen:e2e:
+    cmds:
+      - echo "[E2E] Generate client API..."
+      - "{{.WITH_TOOL}} oapi-codegen --old-config-style -generate types,client -package {{.E2E_CLIENT_V1_PKG}} {{.CLIENT_V1_SRC}} > {{.E2E_CLIENT_V1_DST}}"
+
 
   deps:
     cmd: "{{.DOCKER_COMPOSE_CMD}} up --build -d"
@@ -186,7 +214,7 @@ tasks:
   ent:gen:
     cmds:
       - echo "Generate ent..."
-      - "{{.WITH_TOOL}} ent generate --template ./internal/store/templates/database.tmpl ./internal/store/schema"
+      - "{{.WITH_TOOL}} ent generate --feature sql/upsert --template ./internal/store/templates/database.tmpl ./internal/store/schema"
       - task: tidy
 
   kc:export:

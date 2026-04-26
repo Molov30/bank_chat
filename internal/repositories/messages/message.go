@@ -25,7 +25,7 @@ func adaptStoreMessage(m *store.Message) Message {
 		ChatID:              m.ChatID,
 		AuthorID:            m.AuthorID,
 		Body:                m.Body,
-		CreatedAt:           m.CreatedAt,
+		CreatedAt:           m.CreatedAt.Truncate(time.Microsecond),
 		IsVisibleForClient:  m.IsVisibleForClient,
 		IsVisibleForManager: m.IsVisibleForManager,
 		IsBlocked:           m.IsBlocked,

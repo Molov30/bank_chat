@@ -9,12 +9,15 @@ import (
 
 	keycloakclient "github.com/Molov30/bank_chat/internal/clients/keycloak"
 	"github.com/Molov30/bank_chat/internal/config"
+	chatsrepo "github.com/Molov30/bank_chat/internal/repositories/chats"
 	messagesrepo "github.com/Molov30/bank_chat/internal/repositories/messages"
+	problemsrepo "github.com/Molov30/bank_chat/internal/repositories/problems"
 	serverclient "github.com/Molov30/bank_chat/internal/server-client"
 	"github.com/Molov30/bank_chat/internal/server-client/errhandler"
 	clientv1 "github.com/Molov30/bank_chat/internal/server-client/v1"
 	"github.com/Molov30/bank_chat/internal/store"
 	gethistory "github.com/Molov30/bank_chat/internal/usecases/client/get-history"
+	sendmessage "github.com/Molov30/bank_chat/internal/usecases/client/send-message"
 )
 
 const nameServerClient = "server-client"
@@ -39,17 +42,17 @@ func initServerClient(ctx context.Context, opts Options) (*serverclient.Server, 
 		return nil, fmt.Errorf("failed to init db: %v", err)
 	}
 
-	msgRepo, err := messagesrepo.New(messagesrepo.NewOptions(db))
+	getHistoryUseCase, err := initGetHistoryUseCase(db)
 	if err != nil {
-		return nil, fmt.Errorf("failed to new message repo: %v", err)
+		return nil, fmt.Errorf("failed init get history use case :%v", err)
 	}
 
-	getHistoryUseCase, err := gethistory.New(gethistory.NewOptions(msgRepo))
+	sendMsgUseCase, err := initSendMsgUseCase(db)
 	if err != nil {
-		return nil, fmt.Errorf("failed to new get history use case :%v", err)
+		return nil, fmt.Errorf("failed init send msg use case: %v", err)
 	}
 
-	v1Handlers, err := clientv1.NewHandlers(clientv1.NewOptions(getHistoryUseCase))
+	v1Handlers, err := clientv1.NewHandlers(clientv1.NewOptions(*getHistoryUseCase, sendMsgUseCase))
 	if err != nil {
 		return nil, fmt.Errorf("create v1 handlers: %v", err)
 	}
@@ -114,4 +117,40 @@ func initDB(ctx context.Context, cfg config.PostgresConfig, isProd bool) (*store
 	}
 
 	return store.NewDatabase(client), nil
+}
+
+func initGetHistoryUseCase(db *store.Database) (*gethistory.UseCase, error) {
+	msgRepo, err := messagesrepo.New(messagesrepo.NewOptions(db))
+	if err != nil {
+		return nil, fmt.Errorf("failed to new message repo: %v", err)
+	}
+
+	getHistoryUseCase, err := gethistory.New(gethistory.NewOptions(msgRepo))
+	if err != nil {
+		return nil, fmt.Errorf("failed to new get history use case :%v", err)
+	}
+	return &getHistoryUseCase, nil
+}
+
+func initSendMsgUseCase(db *store.Database) (*sendmessage.UseCase, error) {
+	msgRepo, err := messagesrepo.New(messagesrepo.NewOptions(db))
+	if err != nil {
+		return nil, fmt.Errorf("failed to new message repo: %v", err)
+	}
+
+	chatRepo, err := chatsrepo.New(chatsrepo.NewOptions(db))
+	if err != nil {
+		return nil, fmt.Errorf("failed to new chat repo: %v", err)
+	}
+
+	problemRepo, err := problemsrepo.New(problemsrepo.NewOptions(db))
+	if err != nil {
+		return nil, fmt.Errorf("failed to new problem repo: %v", err)
+	}
+
+	sendMsgUseCase, err := sendmessage.New(sendmessage.NewOptions(chatRepo, msgRepo, problemRepo, db))
+	if err != nil {
+		return nil, fmt.Errorf("failed to new send mgs use case: %v", err)
+	}
+	return &sendMsgUseCase, nil
 }

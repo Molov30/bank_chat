@@ -608,6 +608,7 @@ type MessageMutation struct {
 	is_blocked             *bool
 	is_service             *bool
 	created_at             *time.Time
+	initial_request_id     *types.RequestID
 	clearedFields          map[string]struct{}
 	chat                   *types.ChatID
 	clearedchat            bool
@@ -1108,6 +1109,55 @@ func (m *MessageMutation) ResetProblemID() {
 	m.problem = nil
 }
 
+// SetInitialRequestID sets the "initial_request_id" field.
+func (m *MessageMutation) SetInitialRequestID(ti types.RequestID) {
+	m.initial_request_id = &ti
+}
+
+// InitialRequestID returns the value of the "initial_request_id" field in the mutation.
+func (m *MessageMutation) InitialRequestID() (r types.RequestID, exists bool) {
+	v := m.initial_request_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldInitialRequestID returns the old "initial_request_id" field's value of the Message entity.
+// If the Message object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MessageMutation) OldInitialRequestID(ctx context.Context) (v types.RequestID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldInitialRequestID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldInitialRequestID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldInitialRequestID: %w", err)
+	}
+	return oldValue.InitialRequestID, nil
+}
+
+// ClearInitialRequestID clears the value of the "initial_request_id" field.
+func (m *MessageMutation) ClearInitialRequestID() {
+	m.initial_request_id = nil
+	m.clearedFields[message.FieldInitialRequestID] = struct{}{}
+}
+
+// InitialRequestIDCleared returns if the "initial_request_id" field was cleared in this mutation.
+func (m *MessageMutation) InitialRequestIDCleared() bool {
+	_, ok := m.clearedFields[message.FieldInitialRequestID]
+	return ok
+}
+
+// ResetInitialRequestID resets all changes to the "initial_request_id" field.
+func (m *MessageMutation) ResetInitialRequestID() {
+	m.initial_request_id = nil
+	delete(m.clearedFields, message.FieldInitialRequestID)
+}
+
 // ClearChat clears the "chat" edge to the Chat entity.
 func (m *MessageMutation) ClearChat() {
 	m.clearedchat = true
@@ -1196,7 +1246,7 @@ func (m *MessageMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *MessageMutation) Fields() []string {
-	fields := make([]string, 0, 10)
+	fields := make([]string, 0, 11)
 	if m.author_id != nil {
 		fields = append(fields, message.FieldAuthorID)
 	}
@@ -1227,6 +1277,9 @@ func (m *MessageMutation) Fields() []string {
 	if m.problem != nil {
 		fields = append(fields, message.FieldProblemID)
 	}
+	if m.initial_request_id != nil {
+		fields = append(fields, message.FieldInitialRequestID)
+	}
 	return fields
 }
 
@@ -1255,6 +1308,8 @@ func (m *MessageMutation) Field(name string) (ent.Value, bool) {
 		return m.ChatID()
 	case message.FieldProblemID:
 		return m.ProblemID()
+	case message.FieldInitialRequestID:
+		return m.InitialRequestID()
 	}
 	return nil, false
 }
@@ -1284,6 +1339,8 @@ func (m *MessageMutation) OldField(ctx context.Context, name string) (ent.Value,
 		return m.OldChatID(ctx)
 	case message.FieldProblemID:
 		return m.OldProblemID(ctx)
+	case message.FieldInitialRequestID:
+		return m.OldInitialRequestID(ctx)
 	}
 	return nil, fmt.Errorf("unknown Message field %s", name)
 }
@@ -1363,6 +1420,13 @@ func (m *MessageMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetProblemID(v)
 		return nil
+	case message.FieldInitialRequestID:
+		v, ok := value.(types.RequestID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetInitialRequestID(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Message field %s", name)
 }
@@ -1399,6 +1463,9 @@ func (m *MessageMutation) ClearedFields() []string {
 	if m.FieldCleared(message.FieldCheckedAt) {
 		fields = append(fields, message.FieldCheckedAt)
 	}
+	if m.FieldCleared(message.FieldInitialRequestID) {
+		fields = append(fields, message.FieldInitialRequestID)
+	}
 	return fields
 }
 
@@ -1418,6 +1485,9 @@ func (m *MessageMutation) ClearField(name string) error {
 		return nil
 	case message.FieldCheckedAt:
 		m.ClearCheckedAt()
+		return nil
+	case message.FieldInitialRequestID:
+		m.ClearInitialRequestID()
 		return nil
 	}
 	return fmt.Errorf("unknown Message nullable field %s", name)
@@ -1456,6 +1526,9 @@ func (m *MessageMutation) ResetField(name string) error {
 		return nil
 	case message.FieldProblemID:
 		m.ResetProblemID()
+		return nil
+	case message.FieldInitialRequestID:
+		m.ResetInitialRequestID()
 		return nil
 	}
 	return fmt.Errorf("unknown Message field %s", name)

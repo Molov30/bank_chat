@@ -3,6 +3,7 @@ run:
   tests: true
   build-tags:
     - integration
+    - e2e
 linters:
   default: none
   enable:
@@ -66,6 +67,7 @@ linters:
     - usestdlibvars
     - wastedassign
     - whitespace
+    - ginkgolinter
   settings:
     tagliatelle:
       case:
@@ -176,6 +178,9 @@ linters:
         linters: [ gosec ]
       - path: internal/middlewares/keycloak_token_auth_test.go
         linters: [ noctx ]
+      - path: tests/e2e
+        linters: [ revive ]
+        text: dot-imports
 issues:
   max-same-issues: 0
 formatters:

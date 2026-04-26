@@ -51,6 +51,10 @@ func (Message) Fields() []ent.Field {
 		field.UUID("chat_id", types.ChatID{}),
 
 		field.UUID("problem_id", types.ProblemID{}),
+
+		field.UUID("initial_request_id", types.RequestID{}).
+			Optional().
+			Immutable(),
 	}
 }
 
@@ -74,5 +78,6 @@ func (Message) Edges() []ent.Edge {
 func (Message) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("chat_id", "is_visible_for_client", "created_at"),
+		index.Fields("initial_request_id", "author_id", "problem_id").Unique(),
 	}
 }

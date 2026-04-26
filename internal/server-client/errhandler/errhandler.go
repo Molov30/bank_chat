@@ -38,6 +38,10 @@ func New(opts Options) (Handler, error) {
 }
 
 func (h Handler) Handle(err error, eCtx echo.Context) {
+	if eCtx.Response().Committed {
+		return
+	}
+
 	code, msg, details := errors.ProcessServerError(err)
 	if h.productionMode {
 		details = ""

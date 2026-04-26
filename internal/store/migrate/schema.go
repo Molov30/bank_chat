@@ -31,6 +31,7 @@ var (
 		{Name: "is_blocked", Type: field.TypeBool, Default: false},
 		{Name: "is_service", Type: field.TypeBool, Default: false},
 		{Name: "created_at", Type: field.TypeTime},
+		{Name: "initial_request_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "chat_id", Type: field.TypeUUID},
 		{Name: "problem_id", Type: field.TypeUUID},
 	}
@@ -42,13 +43,13 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "messages_chats_messages",
-				Columns:    []*schema.Column{MessagesColumns[9]},
+				Columns:    []*schema.Column{MessagesColumns[10]},
 				RefColumns: []*schema.Column{ChatsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "messages_problems_messages",
-				Columns:    []*schema.Column{MessagesColumns[10]},
+				Columns:    []*schema.Column{MessagesColumns[11]},
 				RefColumns: []*schema.Column{ProblemsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -57,7 +58,12 @@ var (
 			{
 				Name:    "message_chat_id_is_visible_for_client_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{MessagesColumns[9], MessagesColumns[2], MessagesColumns[8]},
+				Columns: []*schema.Column{MessagesColumns[10], MessagesColumns[2], MessagesColumns[8]},
+			},
+			{
+				Name:    "message_initial_request_id_author_id_problem_id",
+				Unique:  true,
+				Columns: []*schema.Column{MessagesColumns[9], MessagesColumns[1], MessagesColumns[11]},
 			},
 		},
 	}

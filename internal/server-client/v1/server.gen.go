@@ -27,6 +27,24 @@ const (
 	BearerAuthScopes = "bearerAuth.Scopes"
 )
 
+// Defines values for ErrorCode.
+const (
+	ErrorCodeCreateChatError    ErrorCode = 1000
+	ErrorCodeCreateProblemError ErrorCode = 1001
+)
+
+// Valid indicates whether the value is a known member of the ErrorCode enum.
+func (e ErrorCode) Valid() bool {
+	switch e {
+	case ErrorCodeCreateChatError:
+		return true
+	case ErrorCodeCreateProblemError:
+		return true
+	default:
+		return false
+	}
+}
+
 // Error defines model for Error.
 type Error struct {
 	// Code contains HTTP error codes and specific business logic error codes (the last must be >= 1000).
@@ -36,7 +54,7 @@ type Error struct {
 }
 
 // ErrorCode contains HTTP error codes and specific business logic error codes (the last must be >= 1000).
-type ErrorCode = int
+type ErrorCode int
 
 // GetHistoryRequest defines model for GetHistoryRequest.
 type GetHistoryRequest struct {
@@ -46,7 +64,8 @@ type GetHistoryRequest struct {
 
 // GetHistoryResponse defines model for GetHistoryResponse.
 type GetHistoryResponse struct {
-	Data MessagesPage `json:"data"`
+	Data  *MessagesPage `json:"data,omitempty"`
+	Error *Error        `json:"error,omitempty"`
 }
 
 // Message defines model for Message.
@@ -60,10 +79,28 @@ type Message struct {
 	IsService  bool            `json:"isService"`
 }
 
+// MessageHeader defines model for MessageHeader.
+type MessageHeader struct {
+	AuthorId  *types.UserID   `json:"authorId,omitempty"`
+	CreatedAt time.Time       `json:"createdAt"`
+	Id        types.MessageID `json:"id"`
+}
+
 // MessagesPage defines model for MessagesPage.
 type MessagesPage struct {
 	Messages []Message `json:"messages"`
-	Next     *string   `json:"next,omitempty"`
+	Next     string    `json:"next"`
+}
+
+// SendMessageRequest defines model for SendMessageRequest.
+type SendMessageRequest struct {
+	MessageBody string `json:"messageBody"`
+}
+
+// SendMessageResponse defines model for SendMessageResponse.
+type SendMessageResponse struct {
+	Data  *MessageHeader `json:"data,omitempty"`
+	Error *Error         `json:"error,omitempty"`
 }
 
 // XRequestIDHeader defines model for XRequestIDHeader.
@@ -74,14 +111,25 @@ type PostGetHistoryParams struct {
 	XRequestID XRequestIDHeader `json:"X-Request-ID"`
 }
 
+// PostSendMessageParams defines parameters for PostSendMessage.
+type PostSendMessageParams struct {
+	XRequestID XRequestIDHeader `json:"X-Request-ID"`
+}
+
 // PostGetHistoryJSONRequestBody defines body for PostGetHistory for application/json ContentType.
 type PostGetHistoryJSONRequestBody = GetHistoryRequest
+
+// PostSendMessageJSONRequestBody defines body for PostSendMessage for application/json ContentType.
+type PostSendMessageJSONRequestBody = SendMessageRequest
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
 
 	// (POST /getHistory)
 	PostGetHistory(ctx echo.Context, params PostGetHistoryParams) error
+
+	// (POST /sendMessage)
+	PostSendMessage(ctx echo.Context, params PostSendMessageParams) error
 }
 
 // ServerInterfaceWrapper converts echo contexts to parameters.
@@ -122,6 +170,39 @@ func (w *ServerInterfaceWrapper) PostGetHistory(ctx echo.Context) error {
 	return err
 }
 
+// PostSendMessage converts echo context to params.
+func (w *ServerInterfaceWrapper) PostSendMessage(ctx echo.Context) error {
+	var err error
+
+	ctx.Set(BearerAuthScopes, []string{})
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params PostSendMessageParams
+
+	headers := ctx.Request().Header
+	// ------------- Required header parameter "X-Request-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Request-ID")]; found {
+		var XRequestID XRequestIDHeader
+		n := len(valueList)
+		if n != 1 {
+			return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Expected one value for X-Request-ID, got %d", n))
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Request-ID", valueList[0], &XRequestID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter X-Request-ID: %s", err))
+		}
+
+		params.XRequestID = XRequestID
+	} else {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Header parameter X-Request-ID is required, but not found"))
+	}
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.PostSendMessage(ctx, params)
+	return err
+}
+
 // This is a simple interface which specifies echo.Route addition functions which
 // are present on both echo.Echo and echo.Group, since we want to allow using
 // either of them for path registration
@@ -151,6 +232,7 @@ func RegisterHandlersWithBaseURL(router EchoRouter, si ServerInterface, baseURL 
 	}
 
 	router.POST(baseURL+"/getHistory", wrapper.PostGetHistory)
+	router.POST(baseURL+"/sendMessage", wrapper.PostSendMessage)
 
 }
 
@@ -163,15 +245,31 @@ type PostGetHistoryResponseObject interface {
 	VisitPostGetHistoryResponse(w http.ResponseWriter) error
 }
 
-type PostGetHistory200JSONResponse struct {
-	union json.RawMessage
-}
+type PostGetHistory200JSONResponse GetHistoryResponse
 
 func (response PostGetHistory200JSONResponse) VisitPostGetHistoryResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(200)
 
-	return json.NewEncoder(w).Encode(response.union)
+	return json.NewEncoder(w).Encode(response)
+}
+
+type PostSendMessageRequestObject struct {
+	Params PostSendMessageParams
+	Body   *PostSendMessageJSONRequestBody
+}
+
+type PostSendMessageResponseObject interface {
+	VisitPostSendMessageResponse(w http.ResponseWriter) error
+}
+
+type PostSendMessage200JSONResponse SendMessageResponse
+
+func (response PostSendMessage200JSONResponse) VisitPostSendMessageResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
 }
 
 // StrictServerInterface represents all server handlers.
@@ -179,6 +277,9 @@ type StrictServerInterface interface {
 
 	// (POST /getHistory)
 	PostGetHistory(ctx context.Context, request PostGetHistoryRequestObject) (PostGetHistoryResponseObject, error)
+
+	// (POST /sendMessage)
+	PostSendMessage(ctx context.Context, request PostSendMessageRequestObject) (PostSendMessageResponseObject, error)
 }
 
 type StrictHandlerFunc = strictecho.StrictEchoHandlerFunc
@@ -224,24 +325,57 @@ func (sh *strictHandler) PostGetHistory(ctx echo.Context, params PostGetHistoryP
 	return nil
 }
 
+// PostSendMessage operation middleware
+func (sh *strictHandler) PostSendMessage(ctx echo.Context, params PostSendMessageParams) error {
+	var request PostSendMessageRequestObject
+
+	request.Params = params
+
+	var body PostSendMessageJSONRequestBody
+	if err := ctx.Bind(&body); err != nil {
+		return err
+	}
+	request.Body = &body
+
+	handler := func(ctx echo.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.PostSendMessage(ctx.Request().Context(), request.(PostSendMessageRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PostSendMessage")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		return err
+	} else if validResponse, ok := response.(PostSendMessageResponseObject); ok {
+		return validResponse.VisitPostSendMessageResponse(ctx.Response())
+	} else if response != nil {
+		return fmt.Errorf("unexpected response type: %T", response)
+	}
+	return nil
+}
+
 // Base64 encoded, gzipped, json marshaled Swagger object
 var swaggerSpec = []string{
 
-	"H4sIAAAAAAAC/6xVXW/rNgz9KwK3hw1wYnfdw4WBPfRju82AYsVth12gCwZFZmKttqQr0UGzwv99oOwk",
-	"duO7dR9PtkRKPDyHpF5A2dpZg4YC5C/gpJc1Evq4+vgBPzUYaHF9g7JAz3vaQA5lt0zAyBohh4+z3nO2",
-	"uIYEPH5qtMcCcvINJhBUibXk02vra0mQQ9PoAhKgnePzgbw2G0jgebaxs36TP2F+gDC0znTtrKcOMZWQ",
-	"w0ZT2azmytbpra3s9jxLV9I8/aZKSak2hN7IKo1XQtu27R5UzPN7721Mznnr0JPGuK1sgfz90uMacvgi",
-	"PXKV9qfTePSKHdsECiSpq3h2nFibQI0hyA1O2NohYY8Hx6SLv2wTOAbJX6DAoLx2pC0roawhqU0QNw8P",
-	"dwLZUfC5IKQpRHCo9ForsWqCNhiCqOxGq5HfV1SiqGQgUTeBxArFr02WneN34izLsq/nkECtja6bGvJv",
-	"s+ygGZO6Qc+5vUe60YGs3/VqTXDZ+NBxfMKMkxu813/E5Gr53EU640iHuGcTYdtXgYOzJuBp5EKS/DsV",
-	"bzvOwx0T/1qQeAHLcHuUcBxCNlRavyjeXOH/rXyn2uTngH5xzbaVLXaTPCuPkrC4oBHMQhLOSNd4grVN",
-	"QBf/rml7pv7fpk1Ah8vKqicsBvmtrK1Qmog2fECFevt5+z36rVY4ZX4lekw0UjkkbghhFG94+aBUuoI6",
-	"qZe+xeO/JqzDG+uTk+hxS+/ljtcGn+nNQyXAMo4+VI3XtLvn6zsYK5Qe/UXDuuxXP+x1//GXB+gHZuQs",
-	"Wo+FUBK5rh+1WdsIRlPFlktpnsR941h3cVVKEleVRkPi4m4BCWzRh26Mbc84F+vQSKchh/N5Nj+HJBZK",
-	"xJduDq0e+bTdkBkPw/dIgmtHlJ0nzy7mXbKd2xPubKDj0IgBjg/e47QIR5f05EFslx3PGOiy7zueyGgi",
-	"OulcpVWMnv4eGOLL4C38K8FPJ2o7lpQf1rjRjb3I0TdZ9o8AWIM/rT+b9hSUfsa2yRseRWiXEfNYon1j",
-	"iEoHmseneFCQEcywFB+XzHBAv90rNL7uGrdYWVdzTXVekEDjq74q8zStrJJVaQPl77J3WcqFtmz/DAAA",
-	"//9vPHpt9wgAAA==",
+	"H4sIAAAAAAAC/9RWUY/jNBD+K9bAA0huk1IeTpF4uN2F2yJWqq6LOGmpkJvMNmYTO2dPSssq/x2Nkzbp",
+	"tsstcKDjqY3H9sx83zfjeYTUlpU1aMhD8giVcqpEQhe+3r3F9zV6ml1do8rQ8Zo2kEDefkowqkRI4N2o",
+	"2zmaXYEEh+9r7TCDhFyNEnyaY6n49L11pSJIoK51BhJoV/F5T06bNUjYjtZ21C3yjx8fQhhaR7qsrKM2",
+	"YsohgbWmvF6NU1tGN7awm2kcrZR5+CXNFUXaEDqjiihcCU3TNPugQp7fOmdDcpWzFTrSGJZTmyH/fu7w",
+	"HhL4LOqxirrTUTh6yRsbCRmS0kU4e5xYI6FE79Uaz9iaIWB3h42y9b9sJPROkkfI0KdOV6QtM5FaQ0ob",
+	"L65vb+cCeaPgc14okwlfYarvdSpWtdcGvReFXev0aN8XlKMolCdR1p7ECsXPdRxP8RsxieP4yzFIQFOX",
+	"kNzxt5zE8WQpodRGl7z6dRwfaGSc10EX2xGfGW2UY4V4zuuQxKVDRXiZK2pxl09Nc2dXBZatlfN/g3St",
+	"PVm369Rwhqva+ZbDE+QrtcaF/j2AV6ptG/aEwz4kMTnNIWhk6NhX1ng89ZwpUh9SyU3LqZ8zsY0E3Avu",
+	"g9Jq47jpxXPsXNWUWzfLXlxb/6xwzhXojx7d7IptK5vtzjKQBlqz13QUZqYIR6RLPIm1kaCzv9cuOqQ+",
+	"bruQoP1FYdMHzAb5rawtUJkQrX+LKerN8/YFuo1O8Zz5Sf2HRAOUQ+CGIRz5G16+7KXSN+xPWDD/d108",
+	"Ye6IrWzIRlv4J2R0rT7814Slf2EfYSC67JRzasffBrf04sfFQ3eAY1ygybqLn22v3bmLrsJLtf0BzZoh",
+	"m8ZdJ90vTOTLYgh3nfj/CF22k/5fbrM8E2BaO027BdtaxytUDt3rmlPbf323l9/3P91CN0mEkg7WXo85",
+	"UdXKRJt7G9jRVLDlQpkHsagrlp/gp1BcFhoNidfzGUjYoPPt+76ZcCK2QqMqDQlMx/F4CjLoNcQXrQ9v",
+	"VEDNtvQdTwlvkARLWOTtTn7UGV3Fdm4GMLee+tcuOOgnwbvzCPZbopNJsVm2pKOnvWh4VEETolNVVeg0",
+	"eI9+9Rzi42BI/DO2TkeBJ2XIE2dYaJUUMPoqjv+VADqxhgiOAd/XvSi0p3Gnrsj3Sn+eKy4HYfA30dWJ",
+	"ICt4RGP+zvM2KKBPl7gzXeY/Zu5cn3meOtF185a8QW8IqA67wt2SMfPoNnvMjy+8wg0Wtiq5vNtdIKF2",
+	"RdcgkigqbKqK3HpKXsWv4ohrftn8EQAA//8PCaEZmw0AAA==",
 }
 
 // GetSwagger returns the content of the embedded swagger specification file
